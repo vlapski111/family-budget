@@ -818,6 +818,21 @@
       </div>
     </div>
     <div class="card">
+      <div class="settings-row">
+        <div>
+          <div class="s-label">Start fresh from a date</div>
+          <div class="s-sub">Removes this phone's entries dated before the date. A copy is saved to OneDrive first. Excel is not changed.</div>
+        </div>
+        <div class="s-fld"><input class="s-input" type="date" id="freshDate"><button class="danger-btn" id="freshBtn">Remove</button></div>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="s-label">App version</div>
+          <div class="s-sub" id="appVer">Checking…</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
       <div class="card-head"><h2>Guides</h2></div>
       <div class="settings-row">
         <div>
@@ -1216,8 +1231,9 @@ const isCurrentMonth = () => viewMonth === todayISO().slice(0, 7);
 /* Entries the OTHER person's phone shared with us (read-only, never edited here) */
 const remoteTx = () => {
   const mine = new Set(store.tx.map(t => t.id));
+  const from = store.settings.freshFrom || '';
   return JSON.parse(localStorage.getItem('fb.remote') || '[]')
-    .filter(t => !mine.has(t.id)).map(t => ({ ...t, remote: true }));
+    .filter(t => !mine.has(t.id) && (t.date || '') >= from).map(t => ({ ...t, remote: true }));
 };
 const allTx = () => store.tx.concat(remoteTx());
 const monthTx = () => allTx().filter(t => t.date.startsWith(viewMonth))
@@ -1658,6 +1674,38 @@ function clearSample() {
 }
 $('#clearSampleBtn').addEventListener('click', clearSample);
 $('#settingsClearSample').addEventListener('click', clearSample);
+
+/* Start fresh: remove this phone's entries before a date (copy saved first) */
+$('#freshDate').value = localISO(new Date(Date.now() - 86400000));
+$('#freshBtn').addEventListener('click', async () => {
+  const cut = $('#freshDate').value;
+  if (!cut) { toast('Pick a date first'); return; }
+  const all = store.tx;
+  const drop = all.filter(t => !t.sample && (t.date || '') < cut);
+  const keep = all.filter(t => !t.sample && (t.date || '') >= cut);
+  if (!drop.length && !all.some(t => t.sample)) { toast('Nothing dated before ' + cut); return; }
+  if (!confirm(`Remove ${drop.length} entr${drop.length === 1 ? 'y' : 'ies'} dated before ${cut} from this phone?\n\n${keep.length} newer entr${keep.length === 1 ? 'y stays' : 'ies stay'}. A copy is saved first. Your Excel files are not changed.`)) return;
+  const owner = store.settings.owner;
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  try { localStorage.setItem('fb.archive.' + stamp, JSON.stringify(drop)); } catch (e) { /* phone storage full: OneDrive copy below */ }
+  if (odSignedIn()) {
+    try {
+      await odPutJSON('/me/drive/root:/' + enc('Family-Budget/App-Backup/' + owner + '-archive-' + stamp + '.json') + ':/content',
+        { owner, removedBefore: cut, tx: drop });
+    } catch (e) {
+      if (!confirm('Could not save the copy to OneDrive. Remove anyway? A copy stays on this phone.')) return;
+    }
+  }
+  localStorage.setItem('fb.odRestoreChecked', '1');      /* never "restore" the old entries */
+  const s = store.settings; s.freshFrom = cut; store.settings = s;
+  store.tx = keep;
+  toast(`Removed ${drop.length}. Starting from ${cut}.`);
+  renderAll();
+});
+if (window.caches) caches.keys().then(k => {
+  const v = (k.find(x => x.startsWith('family-budget-')) || '').replace('family-budget-', '');
+  $('#appVer').textContent = v || 'unknown';
+}).catch(() => { $('#appVer').textContent = 'unknown'; });
 /* ---------------- sheets ---------------- */
 const backdrop = $('#backdrop');
 function openSheet(el)  { backdrop.classList.add('open'); el.classList.add('open'); }
