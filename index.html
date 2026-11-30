@@ -2154,7 +2154,20 @@ async function exportPhoto(file, t) {
   return 'downloaded';
 }
 
+/* one save at a time: sending the photo can take a few seconds, and a
+   second tap on Save used to store the same receipt again */
+let saving = false;
 async function saveCurrent(addAnother) {
+  if (saving) return;
+  saving = true;
+  $('#saveBtn').disabled = $('#saveAddBtn').disabled = true;
+  try { await saveCurrentInner(addAnother); }
+  finally {
+    saving = false;
+    $('#saveBtn').disabled = $('#saveAddBtn').disabled = false;
+  }
+}
+async function saveCurrentInner(addAnother) {
   /* amount is entered as a positive number; the Return toggle (or a typed
      minus sign) stores it negative so it reduces totals */
   let amt = Number($('#fAmount').value) || 0;
@@ -2177,6 +2190,13 @@ async function saveCurrent(addAnother) {
   if (!editing) t.photo = !!currentFile;
 
   const all = store.tx;
+  if (!editing) {
+    /* same date, vendor, amount and category saved in the last 10 minutes? */
+    const recent = all.find(x => !x.sample && x.date === t.date && x.amount === t.amount
+      && x.category === t.category && (x.vendor || '').toLowerCase() === t.vendor.toLowerCase()
+      && Date.now() - Number(String(x.id).slice(1, 14)) < 10 * 60 * 1000);
+    if (recent && !confirm('You saved this same receipt a moment ago. Save it again?')) return;
+  }
   if (editing) {
     const i = all.findIndex(x => x.id === editing);
     if (i > -1) all[i] = { ...all[i], ...t };
