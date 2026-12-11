@@ -1,4 +1,4 @@
-const CACHE = 'family-budget-v22';
+const CACHE = 'family-budget-v23';
 const BASE = '/family-budget/';
 const ASSETS = [
   BASE,

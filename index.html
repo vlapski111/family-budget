@@ -983,6 +983,13 @@
         </div>
         <button class="mini-btn" data-guide="onedrive">Show</button>
       </div>
+      <div class="settings-row">
+        <div>
+          <div class="s-label">What's new</div>
+          <div class="s-sub">Gifts, events, Budgets tab, photos, cash, Excel</div>
+        </div>
+        <button class="mini-btn" data-guide="whatsnew">Show</button>
+      </div>
     </div>
   </section>
 </main>
@@ -4394,9 +4401,17 @@ const GUIDES = {
     { h: 'Shared, Personal, Work', p: '<b>🤝 Shared</b> receipts are visible to both of you. <b>🔒 Personal</b> stays in your own view and your own OneDrive. <b>💼 Work</b> is tracked separately and never counts against the household budget.' },
     { h: 'Cash and returns', p: 'Use <b>💵 Cash withdrawal</b> when you take out cash. It is tracked but left out of the budget, unless you switch on <b>Count toward the monthly budget</b>. <b>💰 Cash received</b> works the same way for money coming in. For a refund tap <b>Return</b> (or type a minus sign) and it is saved as a negative amount.' },
     { h: 'Receipts', p: 'Tap any entry to see its receipt photos, also ones from the other phone. Entries saved without a photo are marked <b>📄 NO RECEIPT</b>: open one and tap <b>Attach the receipt photo</b> when you have it. Long receipt? Add more pages the same way.' },
-    { h: 'Gifts and events 🎁', p: 'Pick who a receipt is <b>For</b> (recent names are one tap, <b>More…</b> shows every circle and group). Add each gift as an item with its own photos. The <b>Budgets</b> tab shows every event, person by person, with last year next to it. Rows typed in Excel on the <b>Add-Receipts</b> and <b>Add-Gifts</b> sheets show up too, marked 📊.' },
+    { h: 'Gifts and events 🎁', p: 'Pick who a receipt is <b>For</b> (recent names are one tap, <b>More…</b> shows every circle and group). Add each gift as an item with its own photos. The <b>Budgets</b> tab shows every event, person by person, with last year next to it. Rows typed in Excel on the <b>Add-Receipts</b> and <b>Add-Gifts</b> sheets show up too, marked 📊. More in <b>Settings → Guides → What\'s new</b>.' },
     { h: 'Read your dashboard', p: 'The ring shows this month against budget. Tap any category to compare it with last month and with your typical month. Use the arrows at the top to look at other months.' },
     { h: 'Seeing each other', p: 'Once OneDrive is connected, each of you sees the other\'s <b>shared</b> spending on your own phone, marked 📲. Personal and Work receipts are never shared. The <b>OneDrive setup</b> guide in Settings walks you through it.' },
+  ] },
+  whatsnew: { brand: "WHAT'S NEW", steps: [
+    { h: "What's new 🎁", p: 'Gifts and budgets for Christmas, birthdays and anything else, more photos, cash tracking and rows typed in Excel. Six quick screens. Find this again in <b>Settings → Guides → What\'s new</b>.' },
+    { h: 'Who is it for?', p: 'On a receipt, <b>For</b> shows your recent names: one tap. <b>More…</b> opens every circle: our family, Lapczynskis, Lourenços and Other. Pick a group like <b>All 3 boys</b> and the cost splits equally between them. <b>Someone new…</b> adds a name, or leave it for later.' },
+    { h: 'Budgets tab 🎁', p: 'Each event (Christmas 2026, a birthday, your own like hockey) has a budget per person or group, and can have more than one source of money, like <b>From Babi & Dzadzi</b>. Pick the source on the receipt under <b>Paid from</b>. Tap a name to see every gift with photos and last year next to it. <b>Start 2027</b> copies this year.' },
+    { h: 'Gifts and photos 📷', p: 'On a receipt tap <b>+ Add an item</b> for each gift: name, who, price, <b>Incl. tax</b> or <b>+ tax</b>, and as many photos as you like. Budgets always use the price with tax. Long receipt? Add more pages under <b>Receipt photos</b>. Entries without a photo show <b>📄 NO RECEIPT</b>: open one and add it any time.' },
+    { h: 'Cash 💵', p: '<b>Cash withdrawal</b> and <b>Cash received</b> are tracked but left out of the monthly budget, unless you switch on <b>Count toward the monthly budget</b>. That switch works on any receipt.' },
+    { h: 'Typing in Excel 📊', p: 'In Family-Shared, type gifts on <b>Add-Gifts</b> and other spending on <b>Add-Receipts</b>. They show up in the app (marked 📊) within a minute of opening it, and you can add photos there. Two rules: <b>don\'t rename an item</b> after adding it (the app sees a new item and its photos are lost; price changes are fine), and <b>edit or delete only on the Add sheets</b>, never in OCR-Import.' },
   ] },
   onedrive: { brand: 'ONEDRIVE SETUP', steps: [
     { h: 'Connect OneDrive ☁️', p: 'OneDrive carries your receipt photos to the family PC and lets you and Andrea see each other\'s shared spending. You set it up once on each phone.' },
@@ -4441,7 +4456,8 @@ function maybeAutoGuide() {
   }
   if (localStorage.getItem('fb.setup.resume')) { localStorage.removeItem('fb.setup.resume'); openSetup(); return; }
   if (localStorage.getItem('fb.guide.autostart')) { localStorage.removeItem('fb.guide.autostart'); openGuide('start'); return; }
-  if (!localStorage.getItem('fb.guide.onedrive')) openGuide('onedrive');
+  if (!localStorage.getItem('fb.guide.onedrive')) { openGuide('onedrive'); return; }
+  if (!localStorage.getItem('fb.guide.whatsnew')) openGuide('whatsnew');     /* once after this update */
 }
 $('#guide').addEventListener('click', e => {
   const act = e.target.closest('[data-gd-act]')?.dataset.gdAct;
