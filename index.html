@@ -576,6 +576,20 @@
 
   :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 
+  /* ---------- v21: receipts per entry ---------- */
+  .nr-badge {
+    display: inline-block; font-size: 9.5px; font-weight: 700; letter-spacing: .05em;
+    color: var(--amber); background: rgba(255,184,77,.12);
+    border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px;
+  }
+  .rc-wrap { width: 100%; max-width: 560px; text-align: center; }
+  .rc-wrap img { width: 100%; border-radius: 12px; background: var(--surface-2); }
+  .rc-wrap img.zoom { width: 220%; max-width: none; }
+  .rc-scroll { overflow: auto; max-height: 72vh; border-radius: 12px; margin-bottom: 14px; }
+  .rc-cap { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+  .gi-rc { font-size: 11px; color: var(--green); font-weight: 600; }
+  .sheet-thumb.tap { cursor: zoom-in; }
+
   /* ---------- v20: cash in, kids, gift items ---------- */
   .tx-amt.in { color: var(--green); }
   .in-badge, .nb-badge {
@@ -712,6 +726,7 @@
     <div class="search-wrap">
       <input type="search" id="searchInput" placeholder="Search vendor or category" autocomplete="off">
     </div>
+    <button class="work-toggle" id="missingToggle" style="margin-bottom:14px">📄 Show only entries with no receipt</button>
     <div class="card" id="receiptsList"></div>
   </section>
 
@@ -1009,6 +1024,11 @@
     <input class="text-input" id="fDate" type="date">
   </div>
 
+  <div class="field" id="attachField" hidden>
+    <button class="work-toggle" id="attachBtn">📎 Attach the receipt photo</button>
+    <div class="alloc-hint show" id="attachHint">No receipt photo yet. Attach one now, or come back later.</div>
+  </div>
+
   <div class="field">
     <div class="field-label">Note</div>
     <textarea class="text-input" id="fNote" rows="2" maxlength="200" placeholder="Optional, e.g. birthday gift for Aleks"></textarea>
@@ -1222,6 +1242,15 @@
 <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden>
 <input type="file" id="fileGallery" accept="image/*" multiple hidden>
 <input type="file" id="itemPhotoCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="attachPick" accept="image/*" hidden>
+<div class="overlay" id="rcViewer" hidden>
+  <div class="rc-wrap">
+    <div class="rc-cap" id="rcCap"></div>
+    <div class="rc-scroll"><img id="rcImg" alt="Receipt"></div>
+    <div class="rc-cap">Tap the photo to zoom</div>
+    <button class="ob-cta" id="rcClose">Close</button>
+  </div>
+</div>
 <input type="file" id="itemPhotoPick" accept="image/*" hidden>
 
 <script>
@@ -1499,11 +1528,12 @@ function openGiftDetail(id) {
     const d = sp[k] || { spent: 0, lines: [] }, bud = Number(b.amounts?.[k]) || 0;
     return `<div class="detail-list-title" style="margin-top:14px">${esc(k)} · ${fmt(d.spent)}${bud ? ' of ' + fmt0(bud) : ''}</div>` +
       (d.lines.length ? d.lines.map(({ t, it }) => `
-        <div class="gi-row">
+        <div class="gi-row" data-tx="${t.id}">
           <div class="gi-thumb">${it && it.photo ? `<img data-thumb="${esc(it.photo)}" alt="">` : catOf(t.category).emoji}</div>
           <div class="gi-body">
             <div class="gi-name">${esc(it ? (it.name || 'Item') : (t.vendor || t.category))}</div>
             <div class="gi-meta">${esc(t.vendor || '')}${t.vendor ? ' · ' : ''}${niceDate(t.date)}${it && it.tax === 'plus' ? ' · ' + fmt(Number(it.price) || 0) + ' + tax' : ''}${t.remote ? ' · 📲 ' + esc(t.by || '') : ''}</div>
+            ${t.receiptFile ? '<div class="gi-rc">🧾 Tap to see the receipt</div>' : missingReceipt(t) ? '<div class="gi-rc" style="color:var(--amber)">📄 No receipt yet</div>' : ''}
           </div>
           <div class="tx-amt">${fmt(it ? itemTotal(it) : t.amount)}</div>
         </div>`).join('') : '<div class="empty" style="padding:10px">Nothing yet.</div>');
@@ -1771,6 +1801,121 @@ function formStart(t, cashKind) {
   renderItems();
 }
 
+
+/* ================================================================
+   v21 — the receipt behind each entry
+   - photo entries remember their file name (receiptFile)
+   - this phone keeps a readable copy; the other phone fetches it from
+     OneDrive (Inbox, or wherever the PC filed it: _sync/receipt-index.json)
+   - entries without a photo show NO RECEIPT; attach one later any time
+   ================================================================ */
+let attachFile = null, onlyMissing = false;
+const missingReceipt = (t) => !t.sample && !isCashCat(t.category) && t.photo === false && !t.receiptFile;
+async function keepReceiptCopy(id, file) {
+  try { const b = await scaledBlob(file, 1400); if (b) await thumbDB.put('rc-' + id, b); } catch (e) { /* storage full: OneDrive still has it */ }
+}
+let rcIndex = null, rcIndexAt = 0;
+async function receiptIndex() {
+  if (rcIndex && Date.now() - rcIndexAt < 120000) return rcIndex;
+  try {
+    const root = await sharedRoot();
+    rcIndex = (root && await odGetJSON(`/drives/${root.driveId}/items/${root.itemId}:/${enc('_sync/receipt-index.json')}:/content`)) || {};
+  } catch (e) { rcIndex = rcIndex || {}; }
+  rcIndexAt = Date.now();
+  return rcIndex;
+}
+/* entries saved before v21 have no receiptFile: their photo name starts with a predictable prefix */
+function legacyPrefix(t) {
+  const alloc = t.alloc === 'Personal' ? 'personal-' + slug(t.by || store.settings.owner) : slug(t.alloc);
+  return `FB_${alloc}_${slug(t.category)}_${Math.round((t.amount || 0) * 100)}_${String(t.date).replace(/-/g, '')}-`;
+}
+async function receiptBlob(t) {
+  try { const rec = await thumbDB.get('rc-' + t.id); if (rec && rec.blob) return rec.blob; } catch (e) { /* ignore */ }
+  if (!odSignedIn()) return null;
+  if (!t.receiptFile) {
+    if (t.photo === false || t.alloc === 'Personal') return null;
+    const idx = await receiptIndex(), pre = legacyPrefix(t);
+    const hit = Object.keys(idx.files || {}).find(n => n.startsWith(pre));
+    if (!hit) return null;
+    t = { ...t, receiptFile: hit };
+  }
+  const tryGet = async (path) => { try { return await (await g(path)).blob(); } catch (e) { return null; } };
+  let blob = null;
+  if (t.alloc === 'Personal') {
+    if (t.remote) return null;                                  /* never another person's private receipt */
+    blob = await tryGet('/me/drive/root:/' + enc(joinPath(odFolder('personal'), t.receiptFile)) + ':/content');
+  } else {
+    const root = await sharedRoot();
+    if (!root) return null;
+    const base = `/drives/${root.driveId}/items/${root.itemId}:/`;
+    const idx = await receiptIndex();
+    const where = idx.files && idx.files[t.receiptFile];
+    if (where) blob = await tryGet(base + enc(where) + ':/content');
+    if (!blob) blob = await tryGet(base + enc(joinPath(t.work ? odFolder('work') : odFolder('shared'), t.receiptFile)) + ':/content');
+    if (!blob && t.by) blob = await tryGet(base + enc(joinPath('Work/' + t.by + '/Inbox', t.receiptFile)) + ':/content');
+  }
+  if (blob) thumbDB.put('rc-' + t.id, blob).catch(() => {});
+  return blob;
+}
+let rcURL = null;
+async function openReceipt(t) {
+  if (!t) return;
+  if (!t.receiptFile && t.photo === false && !(await thumbDB.get('rc-' + t.id).catch(() => null))) {
+    toast(missingReceipt(t) ? 'No receipt photo for this entry yet' : 'No receipt photo saved with this entry');
+    return;
+  }
+  toast('Opening receipt…');
+  const blob = await receiptBlob(t);
+  if (!blob) { toast(odSignedIn() ? 'Receipt not found in OneDrive yet. Try again in a few minutes' : 'Connect OneDrive to see this receipt'); return; }
+  if (rcURL) URL.revokeObjectURL(rcURL);
+  rcURL = URL.createObjectURL(blob);
+  $('#rcImg').src = rcURL; $('#rcImg').classList.remove('zoom');
+  $('#rcCap').textContent = (t.vendor || t.category) + ' · ' + fmt(Math.abs(t.amount)) + ' · ' + niceDate(t.date) + (t.remote ? ' · 📲 ' + (t.by || '') : '');
+  $('#rcViewer').hidden = false;
+}
+function openRemoteReceipt(id) {
+  const t = remoteTx().find(x => x.id === id);
+  if (t && !missingReceipt(t) && !isCashCat(t.category)) openReceipt(t);
+  else toast(t && missingReceipt(t) ? 'Entered on the other phone, no receipt yet' : 'Entered on the other phone, edit it there');
+}
+$('#rcImg').addEventListener('click', () => $('#rcImg').classList.toggle('zoom'));
+$('#rcClose').addEventListener('click', () => { $('#rcViewer').hidden = true; });
+$('#missingToggle').addEventListener('click', () => { onlyMissing = !onlyMissing; renderReceipts(); });
+
+/* edit sheet: show the receipt (tap to open) or offer to attach one */
+async function showEntryReceipt(t) {
+  attachFile = null;
+  const thumb = $('#sheetThumb');
+  thumb.classList.remove('tap'); thumb.onclick = null;
+  const canAttach = !isCashCat(t.category) && !t.receiptFile;
+  $('#attachField').hidden = !canAttach;
+  $('#attachBtn').textContent = '📎 Attach the receipt photo';
+  $('#attachHint').textContent = 'No receipt photo yet. Attach one now, or come back later.';
+  if (!t.receiptFile) return;
+  let rec = null; try { rec = await thumbDB.get('rc-' + t.id); } catch (e) { /* ignore */ }
+  if (rec && rec.blob) { thumb.src = URL.createObjectURL(rec.blob); thumb.hidden = false; }
+  else { thumb.removeAttribute('src'); thumb.alt = '🧾'; thumb.hidden = false; }
+  thumb.classList.add('tap');
+  thumb.onclick = () => openReceipt(store.tx.find(x => x.id === t.id) || t);
+  $('#sheetSub').textContent += ' · tap the picture to see the receipt';
+}
+$('#attachBtn').addEventListener('click', () => $('#attachPick').click());
+$('#attachPick').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  attachFile = f;
+  const thumb = $('#sheetThumb');
+  thumb.src = URL.createObjectURL(f); thumb.hidden = false;
+  $('#attachBtn').textContent = '📎 Receipt photo ready, tap Save changes';
+  $('#attachHint').textContent = 'It goes to OneDrive with the entry. Excel keeps the one row you already have.';
+});
+/* kid budget detail: tap an item to see its receipt */
+document.addEventListener('click', e => {
+  const r = e.target.closest('.gi-row[data-tx]'); if (!r) return;
+  const t = allTx().find(x => x.id === r.dataset.tx);
+  if (t) openReceipt(t);
+});
+
 /* ---------------- navigation ---------------- */
 const VIEW_TITLES = { home: 'Home', receipts: 'Receipts', charts: 'Spending analysis', settings: 'Settings' };
 let currentView = 'home';
@@ -1938,7 +2083,7 @@ function txRowHTML(t) {
     <button class="tx-row" data-id="${t.id}"${t.remote ? ' data-remote="1"' : ''}>
       <div class="cat-icon">${c.emoji}</div>
       <div class="tx-body">
-        <div class="tx-vendor">${esc(t.vendor || (isCashCat(t.category) ? 'Cash' : 'Receipt'))}${t.work ? '<span class="work-badge">💼 WORK</span>' : ''}${isRet ? '<span class="ret-badge">↩ RETURN</span>' : ''}${isIn ? '<span class="in-badge">💰 IN</span>' : ''}${countsInBudget(t) || t.work ? '' : '<span class="nb-badge">not in budget</span>'}</div>
+        <div class="tx-vendor">${esc(t.vendor || (isCashCat(t.category) ? 'Cash' : 'Receipt'))}${t.work ? '<span class="work-badge">💼 WORK</span>' : ''}${isRet ? '<span class="ret-badge">↩ RETURN</span>' : ''}${isIn ? '<span class="in-badge">💰 IN</span>' : ''}${countsInBudget(t) || t.work ? '' : '<span class="nb-badge">not in budget</span>'}${missingReceipt(t) ? '<span class="nr-badge">📄 NO RECEIPT</span>' : ''}</div>
         <div class="tx-meta">${t.category}<span class="alloc-tag">${t.alloc}</span>${t.kid ? `<span class="alloc-tag kid-tag">🎁 ${esc(t.kid)}</span>` : ''}${nItems ? `<span class="alloc-tag">${nItems} item${nItems === 1 ? '' : 's'}</span>` : ''}${t.remote ? `<span class="alloc-tag remote-tag">📲 ${t.by || 'Other phone'}</span>` : ''}</div>
         ${t.note ? `<div class="tx-note">${esc(t.note)}</div>` : ''}
       </div>
@@ -1951,7 +2096,7 @@ function txRowHTML(t) {
 function bindTxRows(scope) {
   scope.querySelectorAll('.tx-row').forEach(r =>
     r.addEventListener('click', () => {
-      if (r.dataset.remote) { toast('Entered on the other phone, edit it there'); return; }
+      if (r.dataset.remote) { openRemoteReceipt(r.dataset.id); return; }
       openCatSheet({ editId: r.dataset.id });
     }));
 }
@@ -1968,7 +2113,14 @@ function renderReceipts() {
     t.alloc.toLowerCase().includes(q) ||
     (t.fund || '').toLowerCase().includes(q) ||
     (q === 'work' && t.work) ||
-    ((q === 'return' || q === 'refund') && t.amount < 0));
+    ((q === 'return' || q === 'refund') && t.amount < 0) ||
+    ((q === 'no receipt' || q === 'missing') && missingReceipt(t)));
+  const missing = tx.filter(missingReceipt).length;
+  const mt = $('#missingToggle');
+  mt.classList.toggle('on', onlyMissing);
+  mt.textContent = onlyMissing ? `📄 Showing only entries with no receipt (${missing}) · show all`
+    : `📄 Show only entries with no receipt (${missing})`;
+  if (onlyMissing) tx = tx.filter(missingReceipt);
   $('#receiptsList').innerHTML = tx.length
     ? tx.map(txRowHTML).join('')
     : `<div class="empty"><div class="big">🔍</div>No receipts${q ? ' matching “' + q + '”' : ''} in ${monthLabel(viewMonth)}.</div>`;
@@ -2088,7 +2240,7 @@ function openCatDetail(cat) {
   /* tapping a receipt here jumps to its edit sheet */
   $('#detailTx').querySelectorAll('.tx-row').forEach(r =>
     r.addEventListener('click', () => {
-      if (r.dataset.remote) { toast('Entered on the other phone, edit it there'); return; }
+      if (r.dataset.remote) { openRemoteReceipt(r.dataset.id); return; }
       closeSheets();
       setTimeout(() => openCatSheet({ editId: r.dataset.id }), 180);
     }));
@@ -2571,6 +2723,7 @@ function openCatSheet({ file, editId, cash } = {}) {
     setReturn(t.amount < 0 && !cashMode);
     formStart(t, cashMode);
     autoBudget();
+    showEntryReceipt(t);
     $('#saveBtn').textContent = 'Save changes';
     $('#saveAddBtn').hidden = true;
     $('#deleteBtn').hidden = false;
@@ -2597,6 +2750,7 @@ function openCatSheet({ file, editId, cash } = {}) {
     $('#autoTag').classList.remove('show');
     formStart(null, cashMode);
     autoBudget();
+    attachFile = null; $('#attachField').hidden = true;
     $('#saveBtn').textContent = cashMode === 'in' ? 'Save cash received' : cashMode ? 'Save withdrawal' : 'Save receipt';
     $('#saveAddBtn').hidden = cashMode ? true : false;
     $('#deleteBtn').hidden = true;
@@ -2636,11 +2790,11 @@ function buildFilename(t) {
     ? 'personal-' + slug(store.settings.owner)
     : slug(t.alloc);
   const cents = Math.round((t.amount || 0) * 100);
-  return `FB_${alloc}_${slug(t.category)}_${cents}_${stamp}_${slug(t.fund || 'joint')}_${t.work ? 'work' : 'home'}${noteToken(t.note)}.jpg`;
+  return `FB_${alloc}_${slug(t.category)}_${cents}_${stamp}_${slug(t.fund || 'joint')}_${t.work ? 'work' : 'home'}${t.receiptLate ? '_late' : ''}${noteToken(t.note)}.jpg`;
 }
 
-async function exportPhoto(file, t) {
-  const name = buildFilename(t);
+async function exportPhoto(file, t, name) {
+  name = name || buildFilename(t);
   const renamed = new File([file], name, { type: file.type || 'image/jpeg' });
   const s = store.settings;
 
@@ -2738,8 +2892,23 @@ async function saveCurrentInner(addAnother) {
   if (!isCashCat(t.category)) learnedVendors.learn(t.vendor, t.category);
 
   let note = editing ? 'Receipt updated' : (wasCash === 'in' ? 'Cash received saved' : wasCash ? 'Cash withdrawal saved' : (t.amount < 0 ? 'Return saved' : 'Receipt saved'));
+  if (attachFile && editing) {
+    /* receipt added later: the entry stays the record in Excel; the photo is filed with it */
+    const cur = store.tx.find(x => x.id === t.id) || t;
+    const name = buildFilename({ ...cur, receiptLate: true });
+    const how = await exportPhoto(attachFile, { ...cur, receiptLate: true }, name);
+    if (how !== 'cancelled') {
+      await keepReceiptCopy(t.id, attachFile);
+      const a = store.tx, i = a.findIndex(x => x.id === t.id);
+      if (i > -1) { a[i].receiptFile = name; a[i].receiptLate = true; store.tx = a; }
+      note = 'Receipt attached';
+    }
+  }
   if (currentFile && !editing) {
-    const how = await exportPhoto(currentFile, t);
+    const rcName = buildFilename(t);
+    { const a = store.tx, i = a.findIndex(x => x.id === t.id); if (i > -1) { a[i].receiptFile = rcName; store.tx = a; } }
+    keepReceiptCopy(t.id, currentFile);
+    const how = await exportPhoto(currentFile, t, rcName);
     if (how === 'queued')     note = 'Saved — uploading photo to OneDrive';
     if (how === 'pending')    note = 'Saved — photo uploads once OneDrive is reconnected';
     if (how === 'shared')     note = 'Saved — photo sent to OneDrive';
@@ -2747,7 +2916,7 @@ async function saveCurrentInner(addAnother) {
     if (how === 'cancelled') {
       note = 'Saved here — photo not exported';
       const a = store.tx, i = a.findIndex(x => x.id === t.id);
-      if (i > -1) { a[i].photo = false; store.tx = a; }
+      if (i > -1) { a[i].photo = false; delete a[i].receiptFile; store.tx = a; }
     }
   }
   toast(note);
@@ -2764,7 +2933,7 @@ async function saveCurrentInner(addAnother) {
     queue = []; qIndex = 0;
     closeSheets();
   }
-  editing = null; currentFile = null; cashMode = false;
+  editing = null; currentFile = null; cashMode = false; attachFile = null;
   renderAll();
 }
 $('#saveBtn').addEventListener('click', () => saveCurrent(false));
@@ -3682,6 +3851,7 @@ const GUIDES = {
     { h: 'Add a receipt', p: 'Tap the green <b>+</b>. Take a photo, pick one from your gallery or enter it by hand. Fill in vendor, amount and category, add a note if you like, then save.' },
     { h: 'Shared, Personal, Work', p: '<b>🤝 Shared</b> receipts are visible to both of you. <b>🔒 Personal</b> stays in your own view and your own OneDrive. <b>💼 Work</b> is tracked separately and never counts against the household budget.' },
     { h: 'Cash and returns', p: 'Use <b>💵 Cash withdrawal</b> when you take out cash. It is tracked but left out of the budget, unless you switch on <b>Count toward the monthly budget</b>. <b>💰 Cash received</b> works the same way for money coming in. For a refund tap <b>Return</b> (or type a minus sign) and it is saved as a negative amount.' },
+    { h: 'Receipts', p: 'Tap any entry to see its receipt photo, also ones from the other phone. Entries saved without a photo are marked <b>📄 NO RECEIPT</b>: open one and tap <b>Attach the receipt photo</b> when you have it. The Receipts tab can show only those.' },
     { h: 'Read your dashboard', p: 'The ring shows this month against budget. Tap any category to compare it with last month and with your typical month. Use the arrows at the top to look at other months.' },
     { h: 'Seeing each other', p: 'Once OneDrive is connected, each of you sees the other\'s <b>shared</b> spending on your own phone, marked 📲. Personal and Work receipts are never shared. The <b>OneDrive setup</b> guide in Settings walks you through it.' },
   ] },
