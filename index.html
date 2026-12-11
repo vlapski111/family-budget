@@ -576,6 +576,45 @@
 
   :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 
+  /* ---------- v22: people, events, budgets tab ---------- */
+  .tabbar { grid-template-columns: 1fr 1fr 76px 1fr 1fr 1fr !important; }
+  .ev-card { padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .ev-card:last-child { border-bottom: none; }
+  .ev-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .ev-name { font-weight: 700; font-size: 15px; }
+  .ev-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .fund-pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    background: var(--surface-2); color: var(--muted); margin: 6px 6px 0 0; }
+  details.circle { border: 1px solid var(--line); border-radius: 14px; margin-bottom: 10px; background: var(--surface-2); }
+  details.circle > summary { padding: 12px 14px; font-weight: 600; font-size: 14px; cursor: pointer; list-style: none;
+    display: flex; justify-content: space-between; }
+  details.circle > summary::-webkit-details-marker { display: none; }
+  details.circle > summary::after { content: '▾'; color: var(--faint); }
+  details.circle[open] > summary::after { content: '▴'; }
+  .circle-body { padding: 0 14px 12px; }
+  .circle-body textarea, .circle-body input {
+    width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+    padding: 9px 10px; color: var(--text); font: inherit; font-size: 13px; margin-top: 6px; }
+  .pp-row { padding: 8px 0; border-top: 1px solid var(--line); }
+  .pp-row:first-child { border-top: none; }
+  .pp-lines { display: none; padding: 4px 0 0 8px; }
+  .pp-row.open .pp-lines { display: block; }
+  .pick-grid { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 6px; }
+  .pick-grid .chip { padding: 9px 12px; }
+  .pick-lab { font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); margin: 6px 0 2px; width: 100%; }
+  .amt-row { display: grid; grid-template-columns: 1fr repeat(var(--nf, 1), 92px); gap: 6px; align-items: center; padding: 5px 0; font-size: 13.5px; }
+  .amt-row input { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 7px 8px; color: var(--text); text-align: right; }
+  .amt-row.head { font-size: 10.5px; color: var(--faint); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+  .fund-edit { display: grid; grid-template-columns: 1fr 120px 28px; gap: 6px; margin-bottom: 6px; }
+  .fund-edit input, .fund-edit select { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; color: var(--text); }
+  .cat-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cat-pick .chip { padding: 8px 10px; font-size: 12.5px; }
+  .ph-strip { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ph-strip .item-thumb { width: 46px; height: 46px; }
+  .rc-nav { display: flex; gap: 10px; justify-content: center; margin-bottom: 12px; }
+  .xl-tag { background: rgba(108, 199, 255, .13); color: #6cc7ff; }
+  .item-row { grid-template-columns: 1fr 28px !important; }
+
   /* ---------- v21: receipts per entry ---------- */
   .nr-badge {
     display: inline-block; font-size: 9.5px; font-weight: 700; letter-spacing: .05em;
@@ -697,8 +736,8 @@
 
     <div class="card" id="kidBudgetCard" hidden>
       <div class="card-head">
-        <h2>🎁 Kid budgets</h2>
-        <button class="link-btn" id="kbManageBtn">Manage</button>
+        <h2>🎁 Budgets</h2>
+        <button class="link-btn" id="kbManageBtn">Open</button>
       </div>
       <div id="kidBudgetList"></div>
     </div>
@@ -728,6 +767,21 @@
     </div>
     <button class="work-toggle" id="missingToggle" style="margin-bottom:14px">📄 Show only entries with no receipt</button>
     <div class="card" id="receiptsList"></div>
+  </section>
+
+  <!-- ============ BUDGETS (events) ============ -->
+  <section class="view" id="view-budgets">
+    <div class="card">
+      <div class="card-head"><h2>🎁 Events this year</h2><button class="link-btn" id="evNewBtn">+ New event</button></div>
+      <div id="evCurrent"></div>
+    </div>
+    <div id="evPast"></div>
+    <div class="card">
+      <div class="settings-row">
+        <div><div class="s-label">From Excel</div><div class="s-sub" id="xlStatus">Rows typed in Add-Receipts and Add-Gifts show up here</div></div>
+        <button class="mini-btn" id="xlRefresh">Refresh</button>
+      </div>
+    </div>
   </section>
 
   <!-- ============ CHARTS ============ -->
@@ -893,22 +947,10 @@
       </div>
     </div>
     <div class="card">
-      <div class="card-head"><h2>🎁 Kids &amp; kid budgets</h2></div>
-      <div class="settings-row">
-        <div>
-          <div class="s-label">Kids</div>
-          <div class="s-sub">Shown under "For". Separate names with commas</div>
-        </div>
-        <input class="s-input" type="text" id="kidsInput" autocomplete="off">
-      </div>
-      <div id="kbSettingsList"></div>
-      <div class="settings-row">
-        <div>
-          <div class="s-label">New kid budget</div>
-          <div class="s-sub">Christmas, a birthday, or your own like hockey or a school trip. Shared with both phones</div>
-        </div>
-        <button class="mini-btn" id="kbNewBtn">New</button>
-      </div>
+      <div class="card-head"><h2>👪 People &amp; groups</h2></div>
+      <div class="alloc-hint show" style="margin:-6px 0 10px">Used under "For" and in event budgets. Shared with both phones. One name per comma. Groups: one per line as <b>Name: person, person</b>. A gift for a group splits equally between its people, unless the event gives the group its own budget.</div>
+      <div id="peopleEdit"></div>
+      <button class="btn-ghost" id="circleAdd" style="width:100%">+ Add a circle</button>
     </div>
     <div class="card">
       <div class="settings-row">
@@ -950,6 +992,7 @@
   <button class="tab on" data-view="home"><span class="t-icon">🏠</span>Home</button>
   <button class="tab" data-view="receipts"><span class="t-icon">🧾</span>Receipts</button>
   <div class="fab-slot"><button class="fab" id="fabBtn" aria-label="Capture receipt">+</button></div>
+  <button class="tab" data-view="budgets"><span class="t-icon">🎁</span>Budgets</button>
   <button class="tab" data-view="charts"><span class="t-icon">📊</span>Charts</button>
   <button class="tab" data-view="settings"><span class="t-icon">⚙️</span>Settings</button>
 </nav>
@@ -1024,10 +1067,6 @@
     <input class="text-input" id="fDate" type="date">
   </div>
 
-  <div class="field" id="attachField" hidden>
-    <button class="work-toggle" id="attachBtn">📎 Attach the receipt photo</button>
-    <div class="alloc-hint show" id="attachHint">No receipt photo yet. Attach one now, or come back later.</div>
-  </div>
 
   <div class="field">
     <div class="field-label">Note</div>
@@ -1062,20 +1101,28 @@
   </div>
 
   <div class="field">
-    <div class="field-label">For</div>
-    <div class="chip-row kids" id="kidChips"></div>
+    <div class="field-label">For <span class="auto-tag" id="forTag"></span></div>
+    <div class="pick-grid" id="forChips"></div>
   </div>
 
-  <div class="field" id="giftBudgetField">
-    <div class="field-label">Kid budget <span class="auto-tag" id="kbAuto">Auto · from category</span></div>
-    <select class="text-input" id="fBudget"></select>
+  <div class="field" id="eventField">
+    <div class="field-label">Event budget <span class="auto-tag" id="evAuto">Auto · from category</span></div>
+    <select class="text-input" id="fEvent"></select>
+    <div class="pick-grid" id="efundChips"></div>
   </div>
 
   <div class="field">
     <div class="field-label">Items <span class="auto-tag show" id="itemsTag" hidden></span></div>
     <div id="itemList"></div>
     <button class="btn-ghost" id="addItemBtn" style="width:100%">+ Add an item</button>
-    <div class="alloc-hint show">Optional: each gift or toy with who it's for, its price and a photo. Kid budgets always use the price including tax.</div>
+    <div class="alloc-hint show">Optional: each gift with who it's for, its price and photos. Budgets always use the price including tax.</div>
+  </div>
+
+  <div class="field" id="pagesField">
+    <div class="field-label">Receipt photos</div>
+    <div class="ph-strip" id="pageStrip"></div>
+    <button class="btn-ghost" id="addPageBtn" style="width:100%;margin-top:8px">📎 Add a receipt photo</button>
+    <div class="alloc-hint show" id="pageHint"></div>
   </div>
 
   <div class="sheet-actions">
@@ -1086,32 +1133,57 @@
 </div>
 
 <!-- ============ KID BUDGET: EDIT ============ -->
-<div class="sheet" id="kbSheet" role="dialog" aria-label="Kid budget">
+<div class="sheet" id="kbSheet" role="dialog" aria-label="Event budget">
   <div class="sheet-handle"></div>
   <div class="sheet-head">
     <div class="sheet-titles">
-      <div class="sheet-title" id="kbSheetTitle">Kid budget</div>
-      <div class="sheet-sub">How much for each kid. Both phones see it</div>
+      <div class="sheet-title" id="kbSheetTitle">Event</div>
+      <div class="sheet-sub">Both phones see it. Amounts include tax</div>
     </div>
     <button class="sheet-close" data-close>✕</button>
-  </div>
-  <div class="field">
-    <div class="field-label">Category</div>
-    <select class="text-input" id="kbCat"></select>
-    <div class="alloc-hint show">Receipts in this category and year count automatically. Choose "None" for your own budget (hockey, a trip) and pick it on each receipt.</div>
   </div>
   <div class="field field-grid-2">
     <div><div class="field-label">Name</div><input class="text-input" id="kbName" placeholder="e.g. Christmas"></div>
     <div><div class="field-label">Year</div><input class="text-input" id="kbYear" type="number" inputmode="numeric"></div>
   </div>
   <div class="field">
-    <div class="field-label">Budget per kid (incl. tax)</div>
+    <div class="field-label">Categories that count</div>
+    <div class="cat-pick" id="kbCats"></div>
+    <div class="alloc-hint show">Receipts in these categories and this year count automatically. None picked: choose the event on each receipt (hockey, a trip).</div>
+  </div>
+  <div class="field">
+    <div class="field-label">Where the money comes from</div>
+    <div id="kbFunds"></div>
+    <button class="btn-ghost" id="kbFundAdd" style="width:100%">+ Add a source, e.g. From Babi &amp; Dzadzi</button>
+  </div>
+  <div class="field">
+    <div class="field-label">Budget per person or group</div>
     <div id="kbAmounts"></div>
   </div>
   <div class="sheet-actions">
-    <button class="btn-primary" id="kbSave">Save budget</button>
-    <button class="btn-delete" id="kbDelete" hidden>Delete this budget</button>
+    <button class="btn-primary" id="kbSave">Save event</button>
+    <button class="btn-delete" id="kbDelete" hidden>Delete this event</button>
   </div>
+</div>
+
+<!-- ============ FOR PICKER ============ -->
+<div class="sheet" id="forSheet" role="dialog" aria-label="Who is it for">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <div class="sheet-titles"><div class="sheet-title">Who is it for?</div><div class="sheet-sub">Groups split equally between their people</div></div>
+    <button class="sheet-close" data-close>✕</button>
+  </div>
+  <div id="forBody"></div>
+</div>
+
+<!-- ============ EXCEL ENTRY ============ -->
+<div class="sheet" id="xlSheet" role="dialog" aria-label="Entry from Excel">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <div class="sheet-titles"><div class="sheet-title" id="xlTitle">From Excel</div><div class="sheet-sub" id="xlSub">Change the details in Excel. Photos can be added here</div></div>
+    <button class="sheet-close" data-close>✕</button>
+  </div>
+  <div id="xlBody"></div>
 </div>
 
 <!-- ============ KID BUDGET: DETAIL ============ -->
@@ -1242,16 +1314,18 @@
 <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden>
 <input type="file" id="fileGallery" accept="image/*" multiple hidden>
 <input type="file" id="itemPhotoCam" accept="image/*" capture="environment" hidden>
-<input type="file" id="attachPick" accept="image/*" hidden>
+<input type="file" id="attachPick" accept="image/*" multiple hidden>
 <div class="overlay" id="rcViewer" hidden>
   <div class="rc-wrap">
     <div class="rc-cap" id="rcCap"></div>
     <div class="rc-scroll"><img id="rcImg" alt="Receipt"></div>
+    <div class="rc-nav"><button class="mini-btn" id="rcPrev">‹ Prev</button><span class="rc-cap" id="rcPos"></span><button class="mini-btn" id="rcNext">Next ›</button></div>
     <div class="rc-cap">Tap the photo to zoom</div>
+    <button class="ob-skip" id="rcRemove" hidden>Remove this photo</button>
     <button class="ob-cta" id="rcClose">Close</button>
   </div>
 </div>
-<input type="file" id="itemPhotoPick" accept="image/*" hidden>
+<input type="file" id="itemPhotoPick" accept="image/*" multiple hidden>
 
 <script>
 /* ================================================================
@@ -1422,7 +1496,7 @@ const remoteTx = () => {
   return JSON.parse(localStorage.getItem('fb.remote') || '[]')
     .filter(t => !mine.has(t.id) && (t.date || '') >= from).map(t => ({ ...t, remote: true }));
 };
-const allTx = () => store.tx.concat(remoteTx());
+const allTx = () => store.tx.concat(remoteTx(), typeof excelTx === 'function' ? excelTx() : []);
 const monthTx = () => allTx().filter(t => t.date.startsWith(viewMonth))
                               .sort((a, b) => b.date.localeCompare(a.date));
 
@@ -1453,162 +1527,319 @@ function toast(msg) {
 
 
 /* ================================================================
-   v20 — cash in/out, kids, kid budgets and gift items
+   v22 — people circles, events with funds, gifts with several photos,
+   receipts with several pages, Excel rows, Budgets tab.
+   Family settings (people, groups, events) live in one file shared by
+   both phones: Receipts/_sync/family.json (the newest edit wins).
    ================================================================ */
 const TAX_RATE = 0.13;                                   /* Ontario HST for "+ tax" items */
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 /* cash is tracked but left out of the budget unless switched on; anything else counts unless switched off */
 const countsInBudget = (t) => t.inBudget !== undefined ? !!t.inBudget : !isCashCat(t.category);
 const itemTotal = (it) => round2(it.tax === 'plus' ? (Number(it.price) || 0) * (1 + TAX_RATE) : Number(it.price) || 0);
+const SOURCES = ['Split', 'Joint', 'Voytek', 'Andrea', 'Gift money'];
+const forOf = (t) => t.for || t.kid || '';
+const itemFor = (it, t) => it.for || it.kid || forOf(t);
+const itemPhotos = (it) => it.photos || (it.photo ? [it.photo] : []);
+const receiptPages = (t) => [t.receiptFile, ...(t.extraReceipts || [])].filter(Boolean);
 
-/* kids + kid budgets are family-wide: synced through Receipts/_sync/kid-budgets.json, newest wins */
-const KB_DEFAULT = { updated: '', kids: ['Oliver', 'Nikolas', 'Aleks'], budgets: [] };
-const kbStore = {
-  get() { return Object.assign({}, KB_DEFAULT, JSON.parse(localStorage.getItem('fb.kb') || '{}')); },
+/* ---------- family settings ---------- */
+function famDefault() {
+  return { updated: '', circles: [
+    { id: 'our', name: 'Our family', members: ['Oliver', 'Nikolas', 'Aleks', 'Andrea', 'Voytek'],
+      groups: [{ name: 'All 3 boys', members: ['Oliver', 'Nikolas', 'Aleks'] }, { name: 'Andrea & Voytek', members: ['Andrea', 'Voytek'] }] },
+    { id: 'lap', name: 'Lapczynskis', members: ['Babi', 'Dzadzi', 'Monika', 'Adam', 'Ashleigh'],
+      groups: [{ name: 'Babi & Dzadzi', members: ['Babi', 'Dzadzi'] }, { name: 'All Laps', members: ['Babi', 'Dzadzi', 'Monika', 'Adam', 'Ashleigh'] }] },
+    { id: 'lou', name: 'Lourenços', members: ['Vovo', 'Vovu', 'Frank', 'Fern', 'Daniella', 'Natalie', 'Dom', 'Jeff', 'Ania', 'Maja', 'Tony', 'Danielle', 'Owen', 'Tyler', 'Nelson', 'Dora', 'Lucas', 'Sena'],
+      groups: [{ name: 'Vovo & Vovu', members: ['Vovo', 'Vovu'] }, { name: 'Frank & fam', members: ['Frank', 'Fern', 'Daniella', 'Natalie', 'Dom'] },
+        { name: 'Jeff & fam', members: ['Jeff', 'Ania', 'Maja'] }, { name: 'Tony & fam', members: ['Tony', 'Danielle', 'Owen', 'Tyler'] },
+        { name: 'Nelson & fam', members: ['Nelson', 'Dora', 'Lucas', 'Sena'] }] },
+    { id: 'other', name: 'Other', members: [], groups: [] },
+  ], events: [] };
+}
+/* v20 "kid budgets" become events with one fund */
+function famFromKb(kb) {
+  const f = famDefault();
+  (kb.kids || []).forEach(k => { if (!f.circles[0].members.includes(k)) f.circles[0].members.push(k); });
+  f.events = (kb.budgets || []).map(b => ({ id: b.id, name: b.name, year: b.year || '',
+    categories: b.category ? [b.category] : [],
+    funds: [{ id: 'main', name: 'Our money', source: 'Split' }],
+    amounts: { main: Object.assign({}, b.amounts || {}) } }));
+  f.updated = kb.updated || '';
+  return f;
+}
+const famStore = {
+  get() {
+    const raw = localStorage.getItem('fb.fam');
+    if (raw) return Object.assign(famDefault(), JSON.parse(raw));
+    const kb = localStorage.getItem('fb.kb');
+    if (!kb) return famDefault();
+    const f = famFromKb(JSON.parse(kb));
+    f.updated = f.events.length ? new Date().toISOString() : '';      /* migrated budgets win over blank defaults */
+    localStorage.setItem('fb.fam', JSON.stringify(f));
+    return f;
+  },
   set(v, fromRemote) {
     if (!fromRemote) v.updated = new Date().toISOString();
-    localStorage.setItem('fb.kb', JSON.stringify(v));
+    localStorage.setItem('fb.fam', JSON.stringify(v));
     if (!fromRemote) odSchedule();
   },
 };
-function budgetFor(t) {
-  const kb = kbStore.get();
-  if (t.budget !== undefined) return kb.budgets.find(b => b.id === t.budget) || null;
-  const y = String(t.date || '').slice(0, 4);
-  return kb.budgets.find(b => b.category && b.category === t.category && String(b.year) === y) || null;
+/* name -> { circle, group?, members } */
+function famIndex(fam = famStore.get()) {
+  const m = {};
+  fam.circles.forEach(c => {
+    c.members.forEach(p => { if (!m[p]) m[p] = { circle: c.name, members: [p] }; });
+    c.groups.forEach(g => { m[g.name] = { circle: c.name, members: g.members.slice(), group: true }; });
+  });
+  return m;
 }
-function kidSpend(b) {
-  const out = {};
-  const add = (kid, amt, line) => {
-    const k = kid || 'Not assigned';
-    out[k] = out[k] || { spent: 0, lines: [] };
-    out[k].spent = round2(out[k].spent + amt); out[k].lines.push(line);
+function eventFor(t, fam = famStore.get()) {
+  const id = t.event !== undefined ? t.event : t.budget;
+  if (id !== undefined) return fam.events.find(e => e.id === id) || null;
+  const y = String(t.date || '').slice(0, 4);
+  return fam.events.find(e => (e.categories || []).includes(t.category) && String(e.year) === y) || null;
+}
+const evBudget = (ev, name) => Object.values(ev.amounts || {}).reduce((s, a) => s + (Number(a[name]) || 0), 0);
+const evHasBudget = (ev, name) => Object.values(ev.amounts || {}).some(a => Number(a[name]) > 0);
+
+/* spending of one event: { people: { name: { spent, byFund, lines } }, total } */
+function eventSpend(ev) {
+  const fam = famStore.get(), idx = famIndex(fam);
+  const out = {}; let total = 0;
+  const add = (who, fund, amt, line) => {
+    const p = out[who] = out[who] || { spent: 0, byFund: {}, lines: [] };
+    p.spent = round2(p.spent + amt); p.byFund[fund] = round2((p.byFund[fund] || 0) + amt); p.lines.push({ ...line, amt });
+  };
+  const split = (who, amt, fund, line) => {
+    total = round2(total + amt);
+    if (!who) { add('Not assigned', fund, amt, line); return; }
+    const g = idx[who];
+    if (!g || !g.group || evHasBudget(ev, who)) { add(who, fund, amt, line); return; }
+    const n = g.members.length, share = Math.floor(amt / n * 100) / 100;
+    g.members.forEach((p, i) => add(p, fund, i === n - 1 ? round2(amt - share * (n - 1)) : share, { ...line, via: who }));
   };
   allTx().forEach(t => {
-    const tb = budgetFor(t);
-    if (!tb || tb.id !== b.id) return;
-    if (t.items && t.items.length) t.items.forEach(it => add(it.kid || t.kid, itemTotal(it), { t, it }));
-    else add(t.kid, Number(t.amount) || 0, { t });
+    const e = eventFor(t, fam);
+    if (!e || e.id !== ev.id) return;
+    const fund = (ev.funds || []).some(f => f.id === t.efund) ? t.efund : ((ev.funds || [])[0] || {}).id || 'main';
+    const items = t.items || [];
+    if (items.length) items.forEach(it => split(itemFor(it, t), itemTotal(it), fund, { t, it }));
+    else split(forOf(t), Number(t.amount) || 0, fund, { t });
   });
-  return out;
+  return { people: out, total };
 }
-const kbKids = (b, sp) => [...new Set([
-  ...Object.keys(b.amounts || {}).filter(k => Number(b.amounts[k]) > 0), ...Object.keys(sp)])];
+function lastYearOf(ev) {
+  return famStore.get().events.find(e => e.id !== ev.id && e.name === ev.name && Number(e.year) === Number(ev.year) - 1) || null;
+}
 
-/* ----- home card ----- */
+/* ---------- Budgets tab ---------- */
+function evCardHTML(ev) {
+  const sp = eventSpend(ev);
+  const budget = Object.values(ev.amounts || {}).reduce((s, a) => s + Object.values(a).reduce((x, v) => x + (Number(v) || 0), 0), 0);
+  const pct = budget ? Math.min(sp.total / budget, 1) : (sp.total ? 1 : 0);
+  const col = budget && sp.total > budget ? 'var(--red)' : 'var(--green)';
+  const funds = (ev.funds || []).length > 1 ? ev.funds.map(f => `<span class="fund-pill">${esc(f.name)}</span>`).join('') : '';
+  return `<div class="ev-card" data-ev="${ev.id}" role="button" tabindex="0">
+    <div class="ev-top"><span class="ev-name">${esc(ev.name)}${ev.year ? ' ' + ev.year : ''}</span>
+      <span class="kb-sub">${fmt0(sp.total)}${budget ? ' of ' + fmt0(budget) : ''}</span></div>
+    <div class="cat-bar"><i style="width:${pct * 100}%;background:${col}"></i></div>${funds}
+    <div class="ev-actions"><button class="mini-btn" data-ev-edit="${ev.id}">Edit</button>
+      <button class="mini-btn" data-ev-next="${ev.id}">Start ${ev.year ? Number(ev.year) + 1 : 'next'}</button></div>
+  </div>`;
+}
+function renderBudgets() {
+  const fam = famStore.get(), yNow = new Date().getFullYear();
+  const evs = fam.events.slice().sort((a, b) => (Number(b.year) || 9999) - (Number(a.year) || 9999) || a.name.localeCompare(b.name));
+  const cur = evs.filter(e => !e.year || Number(e.year) >= yNow);
+  const past = evs.filter(e => e.year && Number(e.year) < yNow);
+  $('#evCurrent').innerHTML = cur.length ? cur.map(evCardHTML).join('')
+    : '<div class="empty">No events yet. Tap <b>+ New event</b> to set up Christmas, a birthday or your own.</div>';
+  const years = [...new Set(past.map(e => e.year))];
+  $('#evPast').innerHTML = years.length ? `<details class="circle"><summary>Past events (${past.length})</summary><div class="circle-body">` +
+    years.map(y => `<div class="detail-list-title" style="margin-top:8px">${y}</div>` + past.filter(e => e.year === y).map(evCardHTML).join('')).join('') +
+    '</div></details>' : '';
+  const n = excelTx().length, at = localStorage.getItem('fb.xlAt');
+  $('#xlStatus').textContent = n || at ? `${n} entr${n === 1 ? 'y' : 'ies'} from Excel` + (at ? ' · checked ' + new Date(at).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' }) : '')
+    : 'Rows typed in Add-Receipts and Add-Gifts show up here';
+}
+/* home: compact list of this year's events */
 function renderKidBudgets() {
-  const card = $('#kidBudgetCard');
-  const y = viewMonth.slice(0, 4);
-  const list = kbStore.get().budgets.filter(b => !b.year || String(b.year) === y);
+  const card = $('#kidBudgetCard'), yNow = Number(viewMonth.slice(0, 4));
+  const list = famStore.get().events.filter(e => !e.year || Number(e.year) === yNow);
   card.hidden = scope !== 'shared' || !list.length;
-  if (card.hidden) return;
-  $('#kidBudgetList').innerHTML = list.map(b => {
-    const sp = kidSpend(b), kids = kbKids(b, sp);
-    const tb = kids.reduce((s, k) => s + (Number(b.amounts?.[k]) || 0), 0);
-    const ts = kids.reduce((s, k) => s + (sp[k]?.spent || 0), 0);
-    return `<div class="kb-block" data-kb="${b.id}" role="button" tabindex="0">
-      <div class="kb-head"><span class="kb-name">${esc(b.name)}</span><span class="kb-sub">${fmt0(ts)} of ${fmt0(tb)}</span></div>` +
-      (kids.length ? kids.map(k => {
-        const bud = Number(b.amounts?.[k]) || 0, s = sp[k]?.spent || 0;
-        const pct = bud ? Math.min(Math.max(s / bud, 0), 1) : (s ? 1 : 0);
-        const col = bud && s > bud ? 'var(--red)' : 'var(--green)';
-        const right = bud ? 'of ' + fmt0(bud) + (s > bud ? ' · over' : ' · ' + fmt0(bud - s) + ' left') : 'no budget';
-        return `<div class="kb-kid"><div class="cat-top"><span>${esc(k)}</span><span class="cat-amt">${fmt(s)}<span class="cat-pct">${right}</span></span></div>
-          <div class="cat-bar"><i style="width:${pct * 100}%;background:${col}"></i></div></div>`;
-      }).join('') : '<div class="kb-sub">No amounts set yet. Tap Manage.</div>') + '</div>';
-  }).join('');
+  if (!card.hidden) $('#kidBudgetList').innerHTML = list.map(evCardHTML).join('').replace(/<div class="ev-actions">[\s\S]*?<\/div>\s*<\/div>/g, '</div>');
 }
-function openGiftDetail(id) {
-  const b = kbStore.get().budgets.find(x => x.id === id);
-  if (!b) return;
-  const sp = kidSpend(b), kids = kbKids(b, sp);
-  $('#giftTitle').textContent = '🎁 ' + b.name;
-  $('#giftSub').textContent = (b.category || 'Own budget') + (b.year ? ' · ' + b.year : '');
-  $('#giftBody').innerHTML = (kids.length ? kids : ['Not assigned']).map(k => {
-    const d = sp[k] || { spent: 0, lines: [] }, bud = Number(b.amounts?.[k]) || 0;
-    return `<div class="detail-list-title" style="margin-top:14px">${esc(k)} · ${fmt(d.spent)}${bud ? ' of ' + fmt0(bud) : ''}</div>` +
-      (d.lines.length ? d.lines.map(({ t, it }) => `
-        <div class="gi-row" data-tx="${t.id}">
-          <div class="gi-thumb">${it && it.photo ? `<img data-thumb="${esc(it.photo)}" alt="">` : catOf(t.category).emoji}</div>
-          <div class="gi-body">
-            <div class="gi-name">${esc(it ? (it.name || 'Item') : (t.vendor || t.category))}</div>
-            <div class="gi-meta">${esc(t.vendor || '')}${t.vendor ? ' · ' : ''}${niceDate(t.date)}${it && it.tax === 'plus' ? ' · ' + fmt(Number(it.price) || 0) + ' + tax' : ''}${t.remote ? ' · 📲 ' + esc(t.by || '') : ''}</div>
-            ${t.receiptFile ? '<div class="gi-rc">🧾 Tap to see the receipt</div>' : missingReceipt(t) ? '<div class="gi-rc" style="color:var(--amber)">📄 No receipt yet</div>' : ''}
-          </div>
-          <div class="tx-amt">${fmt(it ? itemTotal(it) : t.amount)}</div>
-        </div>`).join('') : '<div class="empty" style="padding:10px">Nothing yet.</div>');
-  }).join('');
+function openEvent(id) {
+  const fam = famStore.get(), ev = fam.events.find(e => e.id === id); if (!ev) return;
+  const sp = eventSpend(ev), prev = lastYearOf(ev), prevSp = prev ? eventSpend(prev) : null;
+  const multi = (ev.funds || []).length > 1;
+  const fundName = (fid) => ((ev.funds || []).find(f => f.id === fid) || {}).name || '';
+  const personHTML = (name) => {
+    const d = sp.people[name] || { spent: 0, byFund: {}, lines: [] }, bud = evBudget(ev, name);
+    if (!bud && !d.spent) return '';
+    const left = bud - d.spent;
+    const fundsTxt = multi ? Object.entries(d.byFund).map(([f, v]) => fundName(f) + ' ' + fmt0(v)).join(' · ') : '';
+    const prevTxt = prevSp && prevSp.people[name] ? ' · last year ' + fmt0(prevSp.people[name].spent) : '';
+    return `<div class="pp-row"><div class="cat-top" data-pp="1" role="button"><span>${esc(name)}</span>
+      <span class="cat-amt">${fmt(d.spent)}<span class="cat-pct">${bud ? 'of ' + fmt0(bud) + (left < 0 ? ' · over' : ' · ' + fmt0(left) + ' left') : ''}</span></span></div>
+      <div class="cat-bar"><i style="width:${bud ? Math.min(d.spent / bud, 1) * 100 : (d.spent ? 100 : 0)}%;background:${bud && left < 0 ? 'var(--red)' : 'var(--green)'}"></i></div>
+      <div class="kb-sub">${fundsTxt}${prevTxt}</div>
+      <div class="pp-lines">${d.lines.map(lineHTML).join('') || '<div class="kb-sub">Nothing bought yet</div>'}</div></div>`;
+  };
+  const idx = famIndex(fam), placed = new Set();
+  let html = '';
+  fam.circles.forEach((c, i) => {
+    const names = [...c.groups.map(g => g.name), ...c.members];
+    const rows = names.map(n => { placed.add(n); return personHTML(n); }).join('');
+    if (rows) html += `<details class="circle"${i === 0 ? ' open' : ''}><summary>${esc(c.name)}</summary><div class="circle-body">${rows}</div></details>`;
+  });
+  const rest = Object.keys(sp.people).filter(n => !placed.has(n));
+  if (rest.length) html += `<details class="circle" open><summary>Not in a circle</summary><div class="circle-body">${rest.map(personHTML).join('')}</div></details>`;
+  $('#giftTitle').textContent = '🎁 ' + ev.name + (ev.year ? ' ' + ev.year : '');
+  $('#giftSub').textContent = fmt(sp.total) + ' spent' + (multi ? ' · ' + ev.funds.map(f => f.name).join(', ') : '') + ' · tap a name to see the gifts';
+  $('#giftBody').innerHTML = html || '<div class="empty">Nothing yet. Pick this event on a receipt, or set budgets with Edit.</div>';
   openSheet($('#giftSheet'));
-  hydrateThumbs($('#giftBody'));
+}
+function lineHTML({ t, it, amt, via }) {
+  const ph = it ? itemPhotos(it) : [];
+  return `<div class="gi-row" data-tx="${t.id}">
+    <div class="gi-thumb">${ph.length ? `<img data-thumb="${esc(ph[0])}" alt="">` : catOf(t.category).emoji}</div>
+    <div class="gi-body">
+      <div class="gi-name">${esc(it ? (it.name || 'Item') : (t.vendor || t.category))}${ph.length > 1 ? ` <span class="kb-sub">+${ph.length - 1} photo${ph.length > 2 ? 's' : ''}</span>` : ''}</div>
+      <div class="gi-meta">${esc(t.vendor || '')}${t.vendor ? ' · ' : ''}${niceDate(t.date)}${it && it.tax === 'plus' ? ' · ' + fmt(Number(it.price) || 0) + ' + tax' : ''}${via ? ' · share of ' + esc(via) : ''}${t.remote ? ' · 📲 ' + esc(t.by || '') : ''}${t.excel ? ' · 📊 Excel' : ''}</div>
+      ${receiptPages(t).length ? '<div class="gi-rc">🧾 Tap to see the receipt</div>' : missingReceipt(t) ? '<div class="gi-rc" style="color:var(--amber)">📄 No receipt yet</div>' : ''}
+    </div>
+    <div class="tx-amt">${fmt(amt)}</div>
+  </div>`;
 }
 document.addEventListener('click', e => {
-  const k = e.target.closest('.kb-block[data-kb]');
-  if (k) openGiftDetail(k.dataset.kb);
+  const ed = e.target.closest('[data-ev-edit]'); if (ed) { e.stopPropagation(); openEventEdit(ed.dataset.evEdit); return; }
+  const nx = e.target.closest('[data-ev-next]'); if (nx) { e.stopPropagation(); startNextYear(nx.dataset.evNext); return; }
+  const c = e.target.closest('.ev-card[data-ev]'); if (c) { openEvent(c.dataset.ev); return; }
+  const pp = e.target.closest('[data-pp]'); if (pp) { const row = pp.closest('.pp-row'); row.classList.toggle('open'); hydrateThumbs(row); return; }
+  const gi = e.target.closest('.gi-row[data-tx]');
+  if (gi) { const t = allTx().find(x => x.id === gi.dataset.tx); if (t) openEntryPhotos(t); }
 });
+$('#evNewBtn').addEventListener('click', () => openEventEdit(null));
+$('#kbManageBtn').addEventListener('click', () => goTo('budgets'));
+function startNextYear(id) {
+  const fam = famStore.get(), ev = fam.events.find(e => e.id === id); if (!ev) return;
+  const y = (Number(ev.year) || new Date().getFullYear()) + 1;
+  if (fam.events.some(e => e.name === ev.name && Number(e.year) === y)) { toast(ev.name + ' ' + y + ' already exists'); return; }
+  const copy = JSON.parse(JSON.stringify(ev)); copy.id = 'ev' + Date.now().toString(36); copy.year = y;
+  fam.events.push(copy); famStore.set(fam);
+  toast(ev.name + ' ' + y + ' started with last year\'s budgets'); renderAll(); openEventEdit(copy.id);
+}
 
-/* ----- settings: kids + budgets ----- */
-function renderKbSettings() {
-  const kb = kbStore.get();
-  if (document.activeElement !== $('#kidsInput')) $('#kidsInput').value = kb.kids.join(', ');
-  $('#kbSettingsList').innerHTML = kb.budgets.map(b => {
-    const tot = Object.values(b.amounts || {}).reduce((s, v) => s + (Number(v) || 0), 0);
-    return `<div class="settings-row"><div><div class="s-label">${esc(b.name)}${b.year ? ' ' + b.year : ''}</div>
-      <div class="s-sub">${esc(b.category || 'Own budget')} · ${fmt0(tot)} in total</div></div>
-      <button class="mini-btn" data-kb-edit="${b.id}">Edit</button></div>`;
-  }).join('');
-}
-$('#kidsInput').addEventListener('change', e => {
-  const kids = [...new Set(e.target.value.split(',').map(x => x.trim()).filter(Boolean))];
-  const kb = kbStore.get(); kb.kids = kids; kbStore.set(kb);
-  toast('Kids saved'); renderAll();
-});
-$('#kbNewBtn').addEventListener('click', () => openKbEdit(null));
-$('#kbManageBtn').addEventListener('click', () => goTo('settings'));
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-kb-edit]');
-  if (b) openKbEdit(b.dataset.kbEdit);
-});
-let kbEditing = null;
-function openKbEdit(id) {
-  const kb = kbStore.get();
-  const b = kb.budgets.find(x => x.id === id) ||
-    { id: '', name: '', category: 'Christmas – Kids', year: new Date().getFullYear(), amounts: {} };
-  kbEditing = b.id || null;
-  $('#kbSheetTitle').textContent = kbEditing ? 'Edit kid budget' : 'New kid budget';
-  $('#kbCat').innerHTML = '<option value="">None (own budget, pick it on receipts)</option>' +
-    CATEGORIES.filter(c => !isCashCat(c.id)).map(c => `<option value="${esc(c.id)}">${c.emoji} ${esc(c.id)}</option>`).join('');
-  $('#kbCat').value = b.category || '';
-  $('#kbName').value = b.name || '';
-  $('#kbYear').value = b.year || '';
-  const kids = [...new Set([...kb.kids, ...Object.keys(b.amounts || {})])];
-  $('#kbAmounts').innerHTML = kids.map(k => `<div class="kb-edit-row"><span>${esc(k)}</span>
-    <input type="number" inputmode="decimal" step="10" min="0" data-kid="${esc(k)}" value="${b.amounts?.[k] ?? ''}" placeholder="0"></div>`).join('') ||
-    '<div class="alloc-hint show">Add kids first, at the top of this card in Settings.</div>';
-  $('#kbDelete').hidden = !kbEditing;
+/* ---------- event editor ---------- */
+let evEditing = null, evFunds = [];
+function openEventEdit(id) {
+  const fam = famStore.get();
+  const ev = fam.events.find(x => x.id === id) || { id: '', name: '', year: new Date().getFullYear(),
+    categories: ['Christmas – Kids', 'Christmas – Family'], funds: [{ id: 'main', name: 'Our money', source: 'Split' }], amounts: {} };
+  evEditing = ev.id || null;
+  evFunds = JSON.parse(JSON.stringify(ev.funds && ev.funds.length ? ev.funds : [{ id: 'main', name: 'Our money', source: 'Split' }]));
+  $('#kbSheetTitle').textContent = evEditing ? 'Edit event' : 'New event';
+  $('#kbName').value = ev.name; $('#kbYear').value = ev.year || '';
+  $('#kbCats').innerHTML = CATEGORIES.filter(c => !isCashCat(c.id)).map(c =>
+    `<button class="chip${(ev.categories || []).includes(c.id) ? ' on' : ''}" data-cat-pick="${esc(c.id)}">${c.emoji} ${esc(c.id)}</button>`).join('');
+  renderFundEdit(); renderAmountEdit(ev.amounts || {});
+  $('#kbDelete').hidden = !evEditing;
   openSheet($('#kbSheet'));
 }
-$('#kbSave').addEventListener('click', () => {
-  const kb = kbStore.get();
-  const category = $('#kbCat').value;
-  const year = Number($('#kbYear').value) || '';
-  const name = $('#kbName').value.trim() || (category ? category.replace(/ – Kids$/, '') : 'Kid budget');
-  const amounts = {};
-  document.querySelectorAll('#kbAmounts input[data-kid]').forEach(i => {
-    const v = Number(i.value); if (v > 0) amounts[i.dataset.kid] = v;
+function readAmounts() {
+  const a = {};
+  document.querySelectorAll('#kbAmounts input[data-who]').forEach(i => {
+    const v = Number(i.value); if (v > 0) (a[i.dataset.fund] = a[i.dataset.fund] || {})[i.dataset.who] = v;
   });
-  const b = { id: kbEditing || 'kb' + Date.now().toString(36), name, category, year, amounts };
-  const i = kb.budgets.findIndex(x => x.id === b.id);
-  if (i > -1) kb.budgets[i] = b; else kb.budgets.push(b);
-  kbStore.set(kb);
-  closeSheets(); toast('Kid budget saved'); renderAll();
+  return a;
+}
+function renderFundEdit() {
+  $('#kbFunds').innerHTML = evFunds.map((f, i) => `<div class="fund-edit" data-fi="${i}">
+    <input value="${esc(f.name)}" data-ff="name" placeholder="Name">
+    <select data-ff="source">${SOURCES.map(s => `<option${s === f.source ? ' selected' : ''}>${s}</option>`).join('')}</select>
+    <button class="item-del" data-fdel="${i}"${evFunds.length === 1 ? ' hidden' : ''}>✕</button></div>`).join('');
+}
+function renderAmountEdit(amounts) {
+  const fam = famStore.get();
+  $('#kbAmounts').style.setProperty('--nf', evFunds.length);
+  const head = evFunds.length > 1 ? `<div class="amt-row head"><span></span>${evFunds.map(f => `<span>${esc(f.name)}</span>`).join('')}</div>` : '';
+  $('#kbAmounts').innerHTML = fam.circles.map((c, ci) => {
+    const names = [...c.groups.map(g => g.name), ...c.members];
+    if (!names.length) return '';
+    const hasAny = names.some(n => evFunds.some(f => (amounts[f.id] || {})[n]));
+    return `<details class="circle"${ci === 0 || hasAny ? ' open' : ''}><summary>${esc(c.name)}</summary><div class="circle-body">${head}` +
+      names.map(n => `<div class="amt-row"><span>${esc(n)}</span>${evFunds.map(f =>
+        `<input type="number" inputmode="decimal" min="0" step="10" data-who="${esc(n)}" data-fund="${f.id}" value="${(amounts[f.id] || {})[n] ?? ''}" placeholder="0">`).join('')}</div>`).join('') +
+      '</div></details>';
+  }).join('');
+}
+$('#kbCats').addEventListener('click', e => { const b = e.target.closest('[data-cat-pick]'); if (b) b.classList.toggle('on'); });
+$('#kbFunds').addEventListener('input', e => {
+  const row = e.target.closest('[data-fi]'); if (!row) return;
+  evFunds[+row.dataset.fi][e.target.dataset.ff] = e.target.value;
+});
+$('#kbFunds').addEventListener('click', e => {
+  const d = e.target.closest('[data-fdel]'); if (!d) return;
+  const keep = readAmounts(); evFunds.splice(+d.dataset.fdel, 1); renderFundEdit(); renderAmountEdit(keep);
+});
+$('#kbFundAdd').addEventListener('click', () => {
+  const keep = readAmounts();
+  evFunds.push({ id: 'f' + Date.now().toString(36), name: 'From ', source: 'Gift money' });
+  renderFundEdit(); renderAmountEdit(keep);
+  const ins = $('#kbFunds').querySelectorAll('input'); ins[ins.length - 1].focus();
+});
+$('#kbSave').addEventListener('click', () => {
+  const fam = famStore.get();
+  const cats = [...document.querySelectorAll('#kbCats .chip.on')].map(b => b.dataset.catPick);
+  const name = $('#kbName').value.trim() || (cats[0] ? cats[0].replace(/ – .*$/, '') : 'Event');
+  const ev = { id: evEditing || 'ev' + Date.now().toString(36), name, year: Number($('#kbYear').value) || '',
+    categories: cats, funds: evFunds.map(f => ({ ...f, name: (f.name || '').trim() || 'Fund' })), amounts: readAmounts() };
+  const i = fam.events.findIndex(x => x.id === ev.id);
+  if (i > -1) fam.events[i] = ev; else fam.events.push(ev);
+  famStore.set(fam); closeSheets(); toast('Event saved'); renderAll();
 });
 $('#kbDelete').addEventListener('click', () => {
-  if (!kbEditing || !confirm('Delete this kid budget? Receipts are not affected.')) return;
-  const kb = kbStore.get(); kb.budgets = kb.budgets.filter(b => b.id !== kbEditing); kbStore.set(kb);
-  closeSheets(); toast('Kid budget deleted'); renderAll();
+  if (!evEditing || !confirm('Delete this event? Receipts and gifts are kept, they just stop counting toward it.')) return;
+  const fam = famStore.get(); fam.events = fam.events.filter(x => x.id !== evEditing); famStore.set(fam);
+  closeSheets(); toast('Event deleted'); renderAll();
 });
 
-/* ----- item photos: small thumbnails, kept on the phone and in OneDrive ----- */
+/* ---------- settings: people & groups ---------- */
+function renderKbSettings() {
+  const fam = famStore.get();
+  if ($('#peopleEdit').contains(document.activeElement)) return;
+  $('#peopleEdit').innerHTML = fam.circles.map((c, i) => `<details class="circle" data-ci="${i}"><summary>${esc(c.name)} · ${c.members.length}</summary>
+    <div class="circle-body">
+      <div class="kb-sub">Circle name</div><input data-cf="name" value="${esc(c.name)}">
+      <div class="kb-sub" style="margin-top:8px">People</div><textarea data-cf="members" rows="2">${esc(c.members.join(', '))}</textarea>
+      <div class="kb-sub" style="margin-top:8px">Groups</div><textarea data-cf="groups" rows="${Math.max(2, c.groups.length + 1)}" placeholder="All 3 boys: Oliver, Nikolas, Aleks">${esc(c.groups.map(g => g.name + ': ' + g.members.join(', ')).join('\n'))}</textarea>
+    </div></details>`).join('');
+}
+$('#peopleEdit').addEventListener('change', e => {
+  const d = e.target.closest('[data-ci]'); if (!d) return;
+  const fam = famStore.get(), c = fam.circles[+d.dataset.ci], f = e.target.dataset.cf;
+  const list = (s) => [...new Set(s.split(',').map(x => x.trim()).filter(Boolean))];
+  if (f === 'name') c.name = e.target.value.trim() || c.name;
+  if (f === 'members') c.members = list(e.target.value);
+  if (f === 'groups') c.groups = e.target.value.split('\n').map(l => {
+    const [n, m] = l.split(':'); return n && n.trim() ? { name: n.trim(), members: list(m || '') } : null; }).filter(Boolean);
+  famStore.set(fam); toast('Saved');
+});
+$('#circleAdd').addEventListener('click', () => {
+  const n = (prompt('Name of the circle, e.g. Friends') || '').trim(); if (!n) return;
+  const fam = famStore.get(); fam.circles.splice(fam.circles.length - 1, 0, { id: 'c' + Date.now().toString(36), name: n, members: [], groups: [] });
+  famStore.set(fam); renderKbSettings();
+});
+function addOtherName(n) {
+  const fam = famStore.get(), idx = famIndex(fam);
+  if (idx[n]) return;
+  let o = fam.circles.find(c => c.id === 'other'); if (!o) { o = { id: 'other', name: 'Other', members: [], groups: [] }; fam.circles.push(o); }
+  o.members.push(n); famStore.set(fam);
+}
+
+/* ---------- item photos (thumbnails on the phone + OneDrive) ---------- */
 const thumbDB = {
   _db: null,
   open() {
@@ -1637,22 +1868,155 @@ async function fetchItemPhoto(id) {
   if (blob) thumbDB.put(id, blob).catch(() => {});
   return blob;
 }
+async function photoBlob(id) {
+  try { const rec = await thumbDB.get(id); if (rec && rec.blob) return rec.blob; } catch (e) { /* ignore */ }
+  return odSignedIn() ? fetchItemPhoto(id) : null;
+}
 async function hydrateThumbs(el) {
   for (const img of el.querySelectorAll('img[data-thumb]')) {
     const id = img.dataset.thumb;
-    if (!thumbURL[id]) {
-      let blob = null;
-      try { const rec = await thumbDB.get(id); blob = rec && rec.blob; } catch (e) { /* ignore */ }
-      if (!blob && odSignedIn()) blob = await fetchItemPhoto(id);
-      if (blob) thumbURL[id] = URL.createObjectURL(blob);
-    }
+    if (!thumbURL[id]) { const b = await photoBlob(id); if (b) thumbURL[id] = URL.createObjectURL(b); }
     if (thumbURL[id]) img.src = thumbURL[id];
     else img.replaceWith(document.createTextNode('🎁'));
   }
 }
+function thumbBlob(file, max = 640) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const sc = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      c.toBlob(b => resolve(b), 'image/jpeg', 0.75);
+    };
+    img.onerror = () => resolve(null);
+    img.src = URL.createObjectURL(file);
+  });
+}
+async function newPhotoIds(files) {
+  const ids = [];
+  for (const f of files) {
+    const blob = await thumbBlob(f); if (!blob) continue;
+    const id = 'ip' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await thumbDB.put(id, blob); thumbURL[id] = URL.createObjectURL(blob); ids.push(id);
+  }
+  return ids;
+}
+async function queuePhotoIds(ids, personal) {
+  for (const id of ids) {
+    try {
+      const rec = await thumbDB.get(id);
+      if (rec && rec.blob) await odDB.put({ id: 'p' + Date.now() + Math.random().toString(36).slice(2, 6),
+        name: id + '.jpg', kind: personal ? 'item-own' : 'item', blob: rec.blob, tries: 0 });
+    } catch (e) { /* stays on this phone */ }
+  }
+  odCountPending(); odFlush();
+}
 
-/* ----- form: count-in-budget, For (kid), kid budget, items ----- */
-let formKid = '', formItems = [], budgetAuto = true, amountAuto = false, itemPhotoFor = -1;
+/* ---------- photo viewer (receipt pages and item photos) ---------- */
+let pv = { list: [], i: 0, cap: '', onRemove: null }, pvURL = null;
+async function openPhotos(list, cap, i = 0, onRemove = null) {
+  if (!list.length) return;
+  pv = { list, i, cap, onRemove };
+  await pvShow();
+  $('#rcViewer').hidden = false;
+}
+async function pvShow() {
+  const it = pv.list[pv.i];
+  $('#rcCap').textContent = pv.cap; $('#rcPos').textContent = pv.list.length > 1 ? (pv.i + 1) + ' of ' + pv.list.length : '';
+  $('#rcPrev').hidden = $('#rcNext').hidden = pv.list.length < 2;
+  $('#rcRemove').hidden = !pv.onRemove;
+  $('#rcImg').classList.remove('zoom'); $('#rcImg').removeAttribute('src');
+  const blob = await it.get();
+  if (!blob) { $('#rcCap').textContent = pv.cap + ' · ' + (odSignedIn() ? 'not in OneDrive yet, try again in a few minutes' : 'connect OneDrive to see it'); return; }
+  if (pvURL) URL.revokeObjectURL(pvURL);
+  pvURL = URL.createObjectURL(blob); $('#rcImg').src = pvURL;
+}
+$('#rcPrev').addEventListener('click', () => { pv.i = (pv.i - 1 + pv.list.length) % pv.list.length; pvShow(); });
+$('#rcNext').addEventListener('click', () => { pv.i = (pv.i + 1) % pv.list.length; pvShow(); });
+$('#rcImg').addEventListener('click', () => $('#rcImg').classList.toggle('zoom'));
+$('#rcClose').addEventListener('click', () => { $('#rcViewer').hidden = true; });
+$('#rcRemove').addEventListener('click', () => {
+  if (!pv.onRemove || !confirm('Remove this photo?')) return;
+  pv.onRemove(pv.i); $('#rcViewer').hidden = true;
+});
+
+/* ---------- receipts behind entries ---------- */
+let onlyMissing = false;
+const missingReceipt = (t) => !t.sample && !isCashCat(t.category) && t.photo === false && !receiptPages(t).length;
+async function keepReceiptCopy(key, file) {
+  try { const b = await scaledBlob(file, 1400); if (b) await thumbDB.put(key, b); } catch (e) { /* OneDrive still has it */ }
+}
+let rcIndex = null, rcIndexAt = 0;
+async function receiptIndex() {
+  if (rcIndex && Date.now() - rcIndexAt < 120000) return rcIndex;
+  try {
+    const root = await sharedRoot();
+    rcIndex = (root && await odGetJSON(`/drives/${root.driveId}/items/${root.itemId}:/${enc('_sync/receipt-index.json')}:/content`)) || {};
+  } catch (e) { rcIndex = rcIndex || {}; }
+  rcIndexAt = Date.now();
+  return rcIndex;
+}
+function legacyPrefix(t) {
+  const alloc = t.alloc === 'Personal' ? 'personal-' + slug(t.by || store.settings.owner) : slug(t.alloc);
+  return `FB_${alloc}_${slug(t.category)}_${Math.round((t.amount || 0) * 100)}_${String(t.date).replace(/-/g, '')}-`;
+}
+async function receiptBlob(t, name) {
+  const key = name ? 'rc-' + name : 'rc-' + t.id;
+  for (const k of [key, 'rc-' + t.id]) {
+    try { const rec = await thumbDB.get(k); if (rec && rec.blob && (k === key || !name || name === t.receiptFile)) return rec.blob; } catch (e) { /* ignore */ }
+  }
+  if (!odSignedIn()) return null;
+  if (!name) {
+    if (t.photo === false || t.alloc === 'Personal') return null;
+    const idx = await receiptIndex(), pre = legacyPrefix(t);
+    name = Object.keys(idx.files || {}).find(n => n.startsWith(pre));
+    if (!name) return null;
+  }
+  const tryGet = async (path) => { try { return await (await g(path)).blob(); } catch (e) { return null; } };
+  let blob = null;
+  if (t.alloc === 'Personal') {
+    if (t.remote) return null;                                  /* never another person's private receipt */
+    blob = await tryGet('/me/drive/root:/' + enc(joinPath(odFolder('personal'), name)) + ':/content');
+  } else {
+    const root = await sharedRoot(); if (!root) return null;
+    const base = `/drives/${root.driveId}/items/${root.itemId}:/`;
+    const idx = await receiptIndex(), where = idx.files && idx.files[name];
+    if (where) blob = await tryGet(base + enc(where) + ':/content');
+    if (!blob) blob = await tryGet(base + enc(joinPath(t.work ? odFolder('work') : odFolder('shared'), name)) + ':/content');
+    if (!blob) blob = await tryGet(base + enc(joinPath('Inbox', name)) + ':/content');
+  }
+  if (blob) thumbDB.put(key, blob).catch(() => {});
+  return blob;
+}
+function entryCap(t) { return (t.vendor || t.category) + ' · ' + fmt(Math.abs(t.amount)) + ' · ' + niceDate(t.date) + (t.remote ? ' · 📲 ' + (t.by || '') : '') + (t.excel ? ' · 📊 Excel' : ''); }
+async function openReceipt(t) {
+  if (!t) return;
+  const pages = receiptPages(t);
+  if (!pages.length && (t.photo === false || isCashCat(t.category))) { toast('No receipt photo for this entry yet'); return; }
+  const list = pages.length ? pages.map(n => ({ get: () => receiptBlob(t, n) })) : [{ get: () => receiptBlob(t) }];
+  openPhotos(list, entryCap(t));
+}
+/* everything you can look at for an entry: receipt pages first, then item photos */
+function openEntryPhotos(t) {
+  const list = receiptPages(t).map(n => ({ get: () => receiptBlob(t, n) }));
+  (t.items || []).forEach(it => itemPhotos(it).forEach(id => list.push({ get: () => photoBlob(id) })));
+  if (!list.length && t.photo !== false && !isCashCat(t.category)) list.push({ get: () => receiptBlob(t) });
+  if (!list.length) { toast('No photos for this entry yet'); return; }
+  openPhotos(list, entryCap(t));
+}
+function openRemoteReceipt(id) {
+  const t = allTx().find(x => x.id === id); if (!t) return;
+  if (t.excel) { openExcelEntry(t); return; }
+  openEntryPhotos(t);
+}
+$('#missingToggle').addEventListener('click', () => { onlyMissing = !onlyMissing; renderReceipts(); });
+
+/* ---------- the entry form: count-in-budget, For, event, items, receipt pages ---------- */
+let formFor = '', formItems = [], eventAuto = true, amountAuto = false, itemPhotoFor = -1, formEFund = '';
+let newPages = [], formPages = [], formTx = null;
 function setBudgetToggle(on) {
   $('#budgetToggle').classList.toggle('on', on);
   $('#budgetHint').textContent = on ? 'Counts in the monthly budget and charts.'
@@ -1661,50 +2025,98 @@ function setBudgetToggle(on) {
 const budgetOn = () => $('#budgetToggle').classList.contains('on');
 $('#budgetToggle').addEventListener('click', () => setBudgetToggle(!budgetOn()));
 
-function renderKidChips() {
-  const kids = kbStore.get().kids;
-  const extra = formKid && !kids.includes(formKid) ? [formKid] : [];
-  $('#kidChips').innerHTML = ['', ...kids, ...extra].map(k =>
-    `<button class="chip${k === formKid ? ' on' : ''}" data-kid="${esc(k)}">${k ? esc(k) : 'No one'}</button>`).join('') +
-    '<button class="chip" data-kid-other="1">Other…</button>';
+const recentFor = () => JSON.parse(localStorage.getItem('fb.recentFor') || '[]');
+function rememberFor(n) {
+  if (!n) return;
+  localStorage.setItem('fb.recentFor', JSON.stringify([n, ...recentFor().filter(x => x !== n)].slice(0, 6)));
 }
-$('#kidChips').addEventListener('click', e => {
-  const o = e.target.closest('[data-kid-other]');
-  if (o) { const n = (prompt('Who is it for?') || '').trim(); if (n) { formKid = n; renderKidChips(); renderItems(); } return; }
-  const b = e.target.closest('[data-kid]'); if (!b) return;
-  formKid = b.dataset.kid; renderKidChips(); renderItems();
+function renderForChips() {
+  const def = ['Oliver', 'Nikolas', 'Aleks', 'All 3 boys'];
+  const rec = [...new Set([...recentFor(), ...def])].slice(0, 6);
+  const list = formFor && !rec.includes(formFor) ? [formFor, ...rec.slice(0, 5)] : rec;
+  $('#forChips').innerHTML = `<button class="chip${!formFor ? ' on' : ''}" data-for="">No one</button>` +
+    list.map(n => `<button class="chip${n === formFor ? ' on' : ''}" data-for="${esc(n)}">${esc(n)}</button>`).join('') +
+    '<button class="chip" data-for-more="1">More…</button>';
+  const g = formFor && famIndex()[formFor];
+  $('#forTag').textContent = g && g.group ? 'Split between ' + g.members.length : '';
+  $('#forTag').classList.toggle('show', !!(g && g.group));
+}
+function setFor(n) { formFor = n; renderForChips(); renderItems(); }
+$('#forChips').addEventListener('click', e => {
+  if (e.target.closest('[data-for-more]')) { openForPicker(n => setFor(n)); return; }
+  const b = e.target.closest('[data-for]'); if (b) setFor(b.dataset.for);
+});
+let forPickCb = null;
+function openForPicker(cb) {
+  forPickCb = cb;
+  const fam = famStore.get();
+  $('#forBody').innerHTML = fam.circles.map((c, i) => `<details class="circle"${i === 0 ? ' open' : ''}><summary>${esc(c.name)}</summary><div class="circle-body"><div class="pick-grid">` +
+    (c.groups.length ? '<div class="pick-lab">Groups</div>' + c.groups.map(g => `<button class="chip" data-pick-for="${esc(g.name)}">👥 ${esc(g.name)}</button>`).join('') : '') +
+    (c.members.length ? '<div class="pick-lab">People</div>' + c.members.map(p => `<button class="chip" data-pick-for="${esc(p)}">${esc(p)}</button>`).join('') : '') +
+    (c.id === 'other' ? '<button class="chip" data-pick-new="1">+ Someone new…</button>' : '') +
+    '</div></div></details>').join('');
+  $('#forSheet').classList.add('open'); backdrop.classList.add('open');
+}
+$('#forBody').addEventListener('click', e => {
+  let n = null;
+  const b = e.target.closest('[data-pick-for]'); if (b) n = b.dataset.pickFor;
+  if (e.target.closest('[data-pick-new]')) {
+    n = (prompt('Who is it for? Leave empty to decide later.') || '').trim();
+    if (n) addOtherName(n); else n = 'Other';
+  }
+  if (n === null) return;
+  $('#forSheet').classList.remove('open');
+  rememberFor(n === 'Other' ? '' : n);
+  if (forPickCb) forPickCb(n);
 });
 
-function renderBudgetSelect(sel) {
-  const kb = kbStore.get();
-  $('#giftBudgetField').hidden = !kb.budgets.length;
-  $('#fBudget').innerHTML = '<option value="">None</option>' + kb.budgets.map(b =>
-    `<option value="${b.id}">${esc(b.name)}${b.year ? ' ' + b.year : ''}${b.category ? '' : ' (own)'}</option>`).join('');
-  $('#fBudget').value = sel || '';
+function renderEventSelect(sel) {
+  const fam = famStore.get(), y = new Date().getFullYear();
+  const evs = fam.events.filter(e => !e.year || Number(e.year) >= y - 1);
+  $('#eventField').hidden = !fam.events.length;
+  $('#fEvent').innerHTML = '<option value="">None</option>' + evs.map(e =>
+    `<option value="${e.id}">${esc(e.name)}${e.year ? ' ' + e.year : ''}</option>`).join('');
+  $('#fEvent').value = sel || '';
+  renderEFund();
 }
+function renderEFund() {
+  const ev = famStore.get().events.find(e => e.id === $('#fEvent').value);
+  const funds = ev ? ev.funds || [] : [];
+  if (!funds.some(f => f.id === formEFund)) formEFund = funds[0] ? funds[0].id : '';
+  $('#efundChips').innerHTML = funds.length > 1 ? '<div class="pick-lab">Paid from</div>' + funds.map(f =>
+    `<button class="chip${f.id === formEFund ? ' on' : ''}" data-efund="${f.id}">${esc(f.name)}</button>`).join('') : '';
+}
+$('#efundChips').addEventListener('click', e => { const b = e.target.closest('[data-efund]'); if (b) { formEFund = b.dataset.efund; renderEFund(); } });
 function autoBudget() {
-  if (!budgetAuto) return;
-  const b = budgetFor({ category: selectedCat(), date: $('#fDate').value || todayISO() });
-  $('#fBudget').value = b ? b.id : '';
-  $('#kbAuto').classList.toggle('show', !!b);
+  if (!eventAuto) return;
+  const ev = eventFor({ category: selectedCat(), date: $('#fDate').value || todayISO() });
+  $('#fEvent').value = ev ? ev.id : '';
+  $('#evAuto').classList.toggle('show', !!ev);
+  renderEFund();
 }
-$('#fBudget').addEventListener('change', () => { budgetAuto = false; $('#kbAuto').classList.remove('show'); });
+$('#fEvent').addEventListener('change', () => { eventAuto = false; $('#evAuto').classList.remove('show'); renderEFund(); });
 $('#catChips').addEventListener('click', () => setTimeout(autoBudget, 0));
 $('#fDate').addEventListener('change', autoBudget);
 
+function forOptions(sel) {
+  const fam = famStore.get(), idx = famIndex(fam);
+  const extra = sel && !idx[sel] ? `<option value="${esc(sel)}" selected>${esc(sel)}</option>` : '';
+  return `<option value="">${formFor ? 'For ' + esc(formFor) : 'For…'}</option>${extra}` + fam.circles.map(c =>
+    (c.groups.length || c.members.length) ? `<optgroup label="${esc(c.name)}">` + [...c.groups.map(g => g.name), ...c.members].map(n =>
+      `<option value="${esc(n)}"${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('') + '</optgroup>' : '').join('') +
+    '<option value="__new">+ Someone new…</option>';
+}
 function itemRowHTML(it, i) {
-  const kids = kbStore.get().kids;
-  const opts = [...new Set([...kids, ...(it.kid ? [it.kid] : [])])];
+  const ph = itemPhotos(it);
   return `<div class="item-row" data-i="${i}">
-    <button class="item-thumb" data-photo="${i}" aria-label="Add a photo">${it.photo ? `<img data-thumb="${esc(it.photo)}" alt="">` : '📷'}</button>
     <div class="item-fields">
       <input placeholder="Item, e.g. LEGO set" data-f="name" value="${esc(it.name || '')}" autocomplete="off">
       <div class="item-line">
-        <select data-f="kid"><option value="">${formKid ? 'For ' + esc(formKid) : 'For…'}</option>${opts.map(k =>
-          `<option value="${esc(k)}"${k === it.kid ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>
+        <select data-f="for">${forOptions(it.for || it.kid || '')}</select>
         <input type="number" inputmode="decimal" step="0.01" placeholder="Price" data-f="price" value="${it.price ?? ''}">
       </div>
       <div class="tax-seg"><button data-tax="incl" class="${it.tax !== 'plus' ? 'on' : ''}">Incl. tax</button><button data-tax="plus" class="${it.tax === 'plus' ? 'on' : ''}">+ tax (13%)</button></div>
+      <div class="ph-strip">${ph.map((id, k) => `<button class="item-thumb" data-ph="${k}"><img data-thumb="${esc(id)}" alt=""></button>`).join('')}<button class="item-thumb" data-photo="${i}" aria-label="Add photos">📷+</button></div>
       <div class="item-total">Counts as <b>${fmt(itemTotal(it))}</b> incl. tax</div>
     </div>
     <button class="item-del" data-del="${i}" aria-label="Remove item">✕</button>
@@ -1723,201 +2135,315 @@ function itemsChanged() {
 }
 $('#fAmount').addEventListener('input', () => { amountAuto = false; });
 $('#addItemBtn').addEventListener('click', () => {
-  formItems.push({ id: 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: '', kid: '', price: '', tax: 'incl', photo: '' });
+  formItems.push({ id: 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: '', for: '', price: '', tax: 'incl', photos: [] });
   renderItems();
   const rows = $('#itemList').querySelectorAll('.item-row');
   rows[rows.length - 1].querySelector('[data-f="name"]').focus();
 });
 $('#itemList').addEventListener('input', e => {
-  const row = e.target.closest('.item-row'), f = e.target.dataset.f; if (!row || !f) return;
+  const row = e.target.closest('.item-row'), f = e.target.dataset.f; if (!row || !f || f === 'for') return;
   const it = formItems[+row.dataset.i];
   it[f] = f === 'price' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value;
   row.querySelector('.item-total b').textContent = fmt(itemTotal(it));
   itemsChanged();
 });
 $('#itemList').addEventListener('change', e => {
-  const row = e.target.closest('.item-row'); if (!row || e.target.dataset.f !== 'kid') return;
-  formItems[+row.dataset.i].kid = e.target.value;
+  const row = e.target.closest('.item-row'); if (!row || e.target.dataset.f !== 'for') return;
+  const it = formItems[+row.dataset.i];
+  if (e.target.value === '__new') {
+    const n = (prompt('Who is it for?') || '').trim();
+    if (n) { addOtherName(n); it.for = n; } renderItems(); return;
+  }
+  it.for = e.target.value; delete it.kid; rememberFor(it.for);
 });
 $('#itemList').addEventListener('click', e => {
   const row = e.target.closest('.item-row'); if (!row) return;
-  const i = +row.dataset.i;
+  const i = +row.dataset.i, it = formItems[i];
   const tx = e.target.closest('[data-tax]');
   if (tx) {
-    formItems[i].tax = tx.dataset.tax;
+    it.tax = tx.dataset.tax;
     row.querySelectorAll('[data-tax]').forEach(b => b.classList.toggle('on', b === tx));
-    row.querySelector('.item-total b').textContent = fmt(itemTotal(formItems[i]));
+    row.querySelector('.item-total b').textContent = fmt(itemTotal(it));
     itemsChanged(); return;
   }
   if (e.target.closest('[data-del]')) { formItems.splice(i, 1); renderItems(); return; }
-  if (e.target.closest('[data-photo]')) { itemPhotoFor = i; $('#itemPhotoPick').click(); }
+  if (e.target.closest('[data-photo]')) { itemPhotoFor = i; $('#itemPhotoPick').click(); return; }
+  const ph = e.target.closest('[data-ph]');
+  if (ph) {
+    const ids = itemPhotos(it);
+    openPhotos(ids.map(id => ({ get: () => photoBlob(id) })), it.name || 'Item', +ph.dataset.ph,
+      (k) => { it.photos = ids.filter((_, j) => j !== k); delete it.photo; renderItems(); });
+  }
 });
-function thumbBlob(file, max = 480) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const sc = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(img.src);
-      c.toBlob(b => resolve(b), 'image/jpeg', 0.72);
-    };
-    img.onerror = () => resolve(null);
-    img.src = URL.createObjectURL(file);
-  });
-}
 $('#itemPhotoPick').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = '';
-  if (!f || itemPhotoFor < 0 || !formItems[itemPhotoFor]) return;
-  const blob = await thumbBlob(f);
-  if (!blob) { toast('Could not read that photo'); return; }
-  const id = 'ip' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  await thumbDB.put(id, blob);
-  thumbURL[id] = URL.createObjectURL(blob);
-  formItems[itemPhotoFor].photo = id; formItems[itemPhotoFor].photoNew = true;
+  const files = [...e.target.files]; e.target.value = '';
+  const it = formItems[itemPhotoFor]; if (!files.length || !it) return;
+  const ids = await newPhotoIds(files);
+  if (!ids.length) { toast('Could not read that photo'); return; }
+  it.photos = [...itemPhotos(it), ...ids]; delete it.photo;
+  it.newPhotos = [...(it.newPhotos || []), ...ids];
   renderItems();
 });
-async function queueItemPhotos(t) {
-  for (const it of t.items || []) {
-    if (!it.photoNew || !it.photo) continue;
-    try {
-      const rec = await thumbDB.get(it.photo);
-      if (rec && rec.blob) await odDB.put({ id: 'p' + Date.now() + Math.random().toString(36).slice(2, 6),
-        name: it.photo + '.jpg', kind: t.alloc === 'Personal' ? 'item-own' : 'item', blob: rec.blob, tries: 0 });
-    } catch (e) { /* stays on this phone */ }
-  }
-  odCountPending(); odFlush();
+
+/* receipt pages in the form: existing (saved) pages + new ones to send on save */
+function renderPages() {
+  const keep = formPages.map((n, k) => `<button class="item-thumb" data-pg="${k}">🧾</button>`).join('');
+  const add = newPages.map((f, k) => `<button class="item-thumb" data-npg="${k}"><img src="${URL.createObjectURL(f)}" alt=""></button>`).join('');
+  $('#pageStrip').innerHTML = (currentFile ? '<span class="item-thumb">📷</span>' : '') + keep + add;
+  const total = formPages.length + newPages.length + (currentFile ? 1 : 0);
+  $('#addPageBtn').textContent = total ? '📎 Add another receipt page' : '📎 Attach the receipt photo';
+  $('#pageHint').textContent = total ? total + ' photo' + (total === 1 ? '' : 's') + (formPages.length ? ' · tap 🧾 to view' : '')
+    : (formTx && formTx.id ? 'No receipt photo yet. Attach one now or come back later.' : 'Long receipt? Add each part here.');
 }
+$('#addPageBtn').addEventListener('click', () => $('#attachPick').click());
+$('#attachPick').addEventListener('change', e => {
+  newPages.push(...e.target.files); e.target.value = ''; renderPages();
+});
+$('#pageStrip').addEventListener('click', e => {
+  const b = e.target.closest('[data-pg]'); if (b && formTx) { openPhotos(formPages.map(n => ({ get: () => receiptBlob(formTx, n) })), entryCap(formTx), +b.dataset.pg); return; }
+  const nb = e.target.closest('[data-npg]');
+  if (nb && confirm('Remove this new page?')) { newPages.splice(+nb.dataset.npg, 1); renderPages(); }
+});
+
 function formStart(t, cashKind) {
-  formKid = (t && t.kid) || '';
+  formTx = t || null;
+  formFor = t ? forOf(t) : '';
   formItems = t && t.items ? JSON.parse(JSON.stringify(t.items)) : [];
-  budgetAuto = !t || t.budget === undefined;
-  amountAuto = false;
+  formItems.forEach(it => { if (!it.photos && it.photo) { it.photos = [it.photo]; delete it.photo; } if (!it.for && it.kid) it.for = it.kid; });
+  eventAuto = !t || (t.event === undefined && t.budget === undefined);
+  formEFund = t ? t.efund || '' : '';
+  amountAuto = false; newPages = []; formPages = t ? receiptPages(t) : [];
   setBudgetToggle(t ? countsInBudget(t) : !cashKind);
   $('#returnField').hidden = !!cashKind;
-  renderKidChips();
-  renderBudgetSelect(t && t.budget !== undefined ? t.budget : '');
-  renderItems();
+  $('#pagesField').hidden = !!cashKind;
+  renderForChips();
+  renderEventSelect(t ? (t.event !== undefined ? t.event : t.budget) : '');
+  renderItems(); renderPages();
+}
+/* values the save step adds to the entry */
+function formValues() {
+  const items = formItems.filter(it => (it.name || '').trim() || Number(it.price)).map(it => {
+    const { newPhotos, kid, photo, ...rest } = it;
+    return { ...rest, for: it.for || '', name: (it.name || '').trim(), price: Number(it.price) || 0, total: itemTotal(it), photos: itemPhotos(it) };
+  });
+  const v = { inBudget: budgetOn(), for: formFor, items };
+  if (famStore.get().events.length && !eventAuto) v.event = $('#fEvent').value;
+  const ev = famStore.get().events.find(e => e.id === (eventAuto ? $('#fEvent').value : v.event));
+  if (ev && (ev.funds || []).length > 1) v.efund = formEFund;
+  return v;
+}
+const formNewItemPhotos = () => formItems.flatMap(it => it.newPhotos || []);
+
+/* receipt pages after the first are filed with the entry, never as their own receipt */
+async function sendPages(t, files, firstIsLate) {
+  const names = [];
+  let page = receiptPages(t).length + 1;
+  for (const f of files) {
+    const late = firstIsLate || page > 1;
+    const name = buildFilename({ ...t, receiptLate: late }, page > 1 ? page : 0);
+    const how = await exportPhoto(f, { ...t, receiptLate: late }, name);
+    if (how === 'cancelled') continue;
+    keepReceiptCopy('rc-' + name, f);
+    names.push(name); page++;
+  }
+  return names;
 }
 
-
-/* ================================================================
-   v21 — the receipt behind each entry
-   - photo entries remember their file name (receiptFile)
-   - this phone keeps a readable copy; the other phone fetches it from
-     OneDrive (Inbox, or wherever the PC filed it: _sync/receipt-index.json)
-   - entries without a photo show NO RECEIPT; attach one later any time
-   ================================================================ */
-let attachFile = null, onlyMissing = false;
-const missingReceipt = (t) => !t.sample && !isCashCat(t.category) && t.photo === false && !t.receiptFile;
-async function keepReceiptCopy(id, file) {
-  try { const b = await scaledBlob(file, 1400); if (b) await thumbDB.put('rc-' + id, b); } catch (e) { /* storage full: OneDrive still has it */ }
+/* ---------- Excel rows (Add-Receipts, Add-Gifts in Family-Shared.xlsx) ---------- */
+function fnv(s) {
+  let h = 0x811c9dc5;
+  for (const b of new TextEncoder().encode(s)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
 }
-let rcIndex = null, rcIndexAt = 0;
-async function receiptIndex() {
-  if (rcIndex && Date.now() - rcIndexAt < 120000) return rcIndex;
+function xlDate(v) {
+  if (v === null || v === undefined || v === '') return '';
+  if (typeof v === 'number') {                             /* Excel serial day */
+    const d = new Date(Math.round((v - 25569) * 86400000));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+  }
+  const s = String(v).trim(), m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  const d = new Date(s); return isNaN(d) ? '' : localISO(d);
+}
+const xlStr = (v) => v === null || v === undefined ? '' : String(v).trim();
+const xlNum = (v) => { const n = Number(String(v ?? '').replace(/[$,\s]/g, '')); return isNaN(n) ? 0 : n; };
+const xlYes = (v) => { const s = xlStr(v).toLowerCase(); return s ? /^(y|yes|true|1)$/.test(s) : undefined; };
+function sheetRows(ws) {
+  if (!ws) return [];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+  const head = (rows[0] || []).map(h => xlStr(h).toLowerCase());
+  return rows.slice(1).map(r => { const o = {}; head.forEach((h, i) => { if (h) o[h] = r[i]; }); return o; });
+}
+/* the same rules run in receipt_ocr.py, so both sides agree on ids */
+function parseExcel(wb) {
+  const fam = famStore.get(), out = [], seen = {};
+  const uniq = (k) => { seen[k] = (seen[k] || 0) + 1; return seen[k] > 1 ? k + '#' + seen[k] : k; };
+  const findEvent = (name, date, category) => {
+    const y = date.slice(0, 4);
+    if (name) return fam.events.find(e => e.name.toLowerCase() === name.toLowerCase() && (!e.year || String(e.year) === y)) || null;
+    return fam.events.find(e => (e.categories || []).includes(category) && String(e.year) === y) || null;
+  };
+  const fundOf = (ev, paid) => {
+    if (!ev || !paid) return '';
+    const f = (ev.funds || []).find(f => f.name.toLowerCase() === paid.toLowerCase() || f.name.toLowerCase() === ('from ' + paid).toLowerCase());
+    return f ? f.id : '';
+  };
+  sheetRows(wb.Sheets['Add-Receipts']).forEach(r => {
+    const date = xlDate(r['date']), vendor = xlStr(r['vendor']), amount = round2(xlNum(r['amount']));
+    if (!date || (!vendor && !amount)) return;
+    const category = xlStr(r['category']) || 'Other';
+    const key = uniq(`R|${date}|${vendor.toLowerCase()}|${category.toLowerCase()}`);
+    const ev = findEvent(xlStr(r['event']), date, category), paid = xlStr(r['paid by']);
+    const t = { id: 'XR-' + fnv(key), excel: true, date, vendor, amount, category,
+      alloc: xlStr(r['allocation']) || 'Shared', fund: FUNDS.includes(paid) ? paid : 'Split',
+      for: xlStr(r['for']), note: xlStr(r['note']), work: false };
+    const inb = xlYes(r['in budget']); if (inb !== undefined) t.inBudget = inb;
+    if (ev) { t.event = ev.id; const fid = fundOf(ev, paid); if (fid) t.efund = fid; }
+    out.push(t);
+  });
+  const groups = {};
+  sheetRows(wb.Sheets['Add-Gifts']).forEach(r => {
+    const date = xlDate(r['date']), vendor = xlStr(r['vendor']), item = xlStr(r['item']);
+    if (!date || (!item && !xlNum(r['price']))) return;
+    const gk = `G|${date}|${vendor.toLowerCase()}`;
+    const t = groups[gk] = groups[gk] || { id: 'XG-' + fnv(gk), excel: true, date, vendor, amount: 0, category: '', alloc: 'Shared',
+      fund: 'Split', for: '', note: xlStr(r['note']), items: [], _ev: xlStr(r['event']), _paid: xlStr(r['paid by']), _seen: {} };
+    if (!t._paid && xlStr(r['paid by'])) t._paid = xlStr(r['paid by']);
+    if (!t._ev && xlStr(r['event'])) t._ev = xlStr(r['event']);
+    const ik = `${item.toLowerCase()}|${xlStr(r['for']).toLowerCase()}`;
+    t._seen[ik] = (t._seen[ik] || 0) + 1;
+    const it = { id: 'XI-' + fnv(ik + (t._seen[ik] > 1 ? '#' + t._seen[ik] : '')), name: item, for: xlStr(r['for']),
+      price: round2(xlNum(r['price'])), tax: /\+|plus|13/.test(xlStr(r['tax']).toLowerCase()) ? 'plus' : 'incl', photos: [] };
+    it.total = itemTotal(it);
+    t.items.push(it); t.amount = round2(t.amount + it.total);
+  });
+  Object.values(groups).forEach(t => {
+    const ev = findEvent(t._ev, t.date, '');
+    t.category = ev && (ev.categories || [])[0] || 'Gifts – Family';
+    const ev2 = ev || findEvent('', t.date, t.category);
+    if (ev2) { t.event = ev2.id; const fid = fundOf(ev2, t._paid); if (fid) t.efund = fid; }
+    if (FUNDS.includes(t._paid)) t.fund = t._paid;
+    delete t._ev; delete t._paid; delete t._seen;
+    out.push(t);
+  });
+  return out;
+}
+/* photos added in the app to Excel rows: kept per phone, shared through _sync/xphotos-<owner>.json */
+const xOver = {
+  get(who) { return JSON.parse(localStorage.getItem(who ? 'fb.xover.' + who : 'fb.xover') || '{}'); },
+  set(v) { localStorage.setItem('fb.xover', JSON.stringify(v)); odSchedule(); },
+};
+function excelTx() {
+  const rows = JSON.parse(localStorage.getItem('fb.excel') || '[]');
+  const mine = xOver.get(), other = xOver.get('other');
+  return rows.map(t => {
+    const o1 = mine[t.id] || {}, o2 = other[t.id] || {};
+    const pages = [...new Set([...(o1.pages || []), ...(o2.pages || [])])];
+    const r = { ...t, photo: pages.length ? true : false };
+    if (pages.length) { r.receiptFile = pages[0]; r.extraReceipts = pages.slice(1); }
+    if (r.items) r.items = r.items.map(it => ({ ...it,
+      photos: [...new Set([...(it.photos || []), ...((o1.items || {})[it.id] || []), ...((o2.items || {})[it.id] || [])])] }));
+    return r;
+  });
+}
+let xlBusy = false;
+function loadXLSX() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    s.onload = res; s.onerror = () => rej(new Error('xlsx'));
+    document.head.appendChild(s);
+  });
+}
+async function workbookRef() {
+  const fam = famStore.get();
+  if (fam.workbook && fam.workbook.driveId) return fam.workbook;
+  let j = await odGetJSON('/me/drive/root:/' + enc('Family-Budget/Shared/Family-Shared.xlsx') + '?$select=id,parentReference');
+  let ref = j && j.id ? { driveId: j.parentReference.driveId, itemId: j.id } : null;
+  if (!ref) {
+    const sw = await odGetJSON('/me/drive/sharedWithMe?$top=200');
+    const hit = ((sw && sw.value) || []).map(x => x.remoteItem || x).find(x => x.name === 'Family-Shared.xlsx');
+    if (hit && hit.parentReference) ref = { driveId: hit.parentReference.driveId, itemId: hit.id };
+    if (!ref) {
+      const sh = ((sw && sw.value) || []).map(x => x.remoteItem || x).find(x => x.folder && x.name === 'Shared' && x.parentReference);
+      if (sh) { const c = await odGetJSON(`/drives/${sh.parentReference.driveId}/items/${sh.id}:/Family-Shared.xlsx?$select=id,parentReference`);
+        if (c && c.id) ref = { driveId: c.parentReference.driveId, itemId: c.id }; }
+    }
+  }
+  if (ref) { const f = famStore.get(); f.workbook = ref; famStore.set(f); }
+  return ref;
+}
+async function excelSync(force) {
+  if (xlBusy || !odSignedIn()) return;
+  xlBusy = true;
   try {
-    const root = await sharedRoot();
-    rcIndex = (root && await odGetJSON(`/drives/${root.driveId}/items/${root.itemId}:/${enc('_sync/receipt-index.json')}:/content`)) || {};
-  } catch (e) { rcIndex = rcIndex || {}; }
-  rcIndexAt = Date.now();
-  return rcIndex;
+    const ref = await workbookRef(); if (!ref) return;
+    const meta = await odGetJSON(`/drives/${ref.driveId}/items/${ref.itemId}?$select=eTag,lastModifiedDateTime`);
+    if (!meta) return;
+    localStorage.setItem('fb.xlAt', new Date().toISOString());
+    if (!force && meta.eTag === localStorage.getItem('fb.xlTag')) return;
+    await loadXLSX();
+    const buf = await (await g(`/drives/${ref.driveId}/items/${ref.itemId}/content`)).arrayBuffer();
+    const wb = XLSX.read(buf, { type: 'array' });
+    localStorage.setItem('fb.excel', JSON.stringify(parseExcel(wb)));
+    localStorage.setItem('fb.xlTag', meta.eTag);
+    renderAll();
+  } catch (e) { /* try again next sync */ } finally { xlBusy = false; }
 }
-/* entries saved before v21 have no receiptFile: their photo name starts with a predictable prefix */
-function legacyPrefix(t) {
-  const alloc = t.alloc === 'Personal' ? 'personal-' + slug(t.by || store.settings.owner) : slug(t.alloc);
-  return `FB_${alloc}_${slug(t.category)}_${Math.round((t.amount || 0) * 100)}_${String(t.date).replace(/-/g, '')}-`;
-}
-async function receiptBlob(t) {
-  try { const rec = await thumbDB.get('rc-' + t.id); if (rec && rec.blob) return rec.blob; } catch (e) { /* ignore */ }
-  if (!odSignedIn()) return null;
-  if (!t.receiptFile) {
-    if (t.photo === false || t.alloc === 'Personal') return null;
-    const idx = await receiptIndex(), pre = legacyPrefix(t);
-    const hit = Object.keys(idx.files || {}).find(n => n.startsWith(pre));
-    if (!hit) return null;
-    t = { ...t, receiptFile: hit };
-  }
-  const tryGet = async (path) => { try { return await (await g(path)).blob(); } catch (e) { return null; } };
-  let blob = null;
-  if (t.alloc === 'Personal') {
-    if (t.remote) return null;                                  /* never another person's private receipt */
-    blob = await tryGet('/me/drive/root:/' + enc(joinPath(odFolder('personal'), t.receiptFile)) + ':/content');
-  } else {
-    const root = await sharedRoot();
-    if (!root) return null;
-    const base = `/drives/${root.driveId}/items/${root.itemId}:/`;
-    const idx = await receiptIndex();
-    const where = idx.files && idx.files[t.receiptFile];
-    if (where) blob = await tryGet(base + enc(where) + ':/content');
-    if (!blob) blob = await tryGet(base + enc(joinPath(t.work ? odFolder('work') : odFolder('shared'), t.receiptFile)) + ':/content');
-    if (!blob && t.by) blob = await tryGet(base + enc(joinPath('Work/' + t.by + '/Inbox', t.receiptFile)) + ':/content');
-  }
-  if (blob) thumbDB.put('rc-' + t.id, blob).catch(() => {});
-  return blob;
-}
-let rcURL = null;
-async function openReceipt(t) {
-  if (!t) return;
-  if (!t.receiptFile && t.photo === false && !(await thumbDB.get('rc-' + t.id).catch(() => null))) {
-    toast(missingReceipt(t) ? 'No receipt photo for this entry yet' : 'No receipt photo saved with this entry');
-    return;
-  }
-  toast('Opening receipt…');
-  const blob = await receiptBlob(t);
-  if (!blob) { toast(odSignedIn() ? 'Receipt not found in OneDrive yet. Try again in a few minutes' : 'Connect OneDrive to see this receipt'); return; }
-  if (rcURL) URL.revokeObjectURL(rcURL);
-  rcURL = URL.createObjectURL(blob);
-  $('#rcImg').src = rcURL; $('#rcImg').classList.remove('zoom');
-  $('#rcCap').textContent = (t.vendor || t.category) + ' · ' + fmt(Math.abs(t.amount)) + ' · ' + niceDate(t.date) + (t.remote ? ' · 📲 ' + (t.by || '') : '');
-  $('#rcViewer').hidden = false;
-}
-function openRemoteReceipt(id) {
-  const t = remoteTx().find(x => x.id === id);
-  if (t && !missingReceipt(t) && !isCashCat(t.category)) openReceipt(t);
-  else toast(t && missingReceipt(t) ? 'Entered on the other phone, no receipt yet' : 'Entered on the other phone, edit it there');
-}
-$('#rcImg').addEventListener('click', () => $('#rcImg').classList.toggle('zoom'));
-$('#rcClose').addEventListener('click', () => { $('#rcViewer').hidden = true; });
-$('#missingToggle').addEventListener('click', () => { onlyMissing = !onlyMissing; renderReceipts(); });
+$('#xlRefresh').addEventListener('click', async () => { toast('Checking Excel…'); await excelSync(true); renderAll(); toast(excelTx().length + ' entries from Excel'); });
 
-/* edit sheet: show the receipt (tap to open) or offer to attach one */
-async function showEntryReceipt(t) {
-  attachFile = null;
-  const thumb = $('#sheetThumb');
-  thumb.classList.remove('tap'); thumb.onclick = null;
-  const canAttach = !isCashCat(t.category) && !t.receiptFile;
-  $('#attachField').hidden = !canAttach;
-  $('#attachBtn').textContent = '📎 Attach the receipt photo';
-  $('#attachHint').textContent = 'No receipt photo yet. Attach one now, or come back later.';
-  if (!t.receiptFile) return;
-  let rec = null; try { rec = await thumbDB.get('rc-' + t.id); } catch (e) { /* ignore */ }
-  if (rec && rec.blob) { thumb.src = URL.createObjectURL(rec.blob); thumb.hidden = false; }
-  else { thumb.removeAttribute('src'); thumb.alt = '🧾'; thumb.hidden = false; }
-  thumb.classList.add('tap');
-  thumb.onclick = () => openReceipt(store.tx.find(x => x.id === t.id) || t);
-  $('#sheetSub').textContent += ' · tap the picture to see the receipt';
+/* the sheet for an Excel row: details are edited in Excel; photos here */
+let xlCur = null;
+function openExcelEntry(t) {
+  xlCur = t.id;
+  const ev = eventFor(t);
+  $('#xlTitle').textContent = (t.vendor || t.category) + ' · ' + fmt(t.amount);
+  $('#xlSub').textContent = niceDate(t.date) + ' · ' + t.category + (ev ? ' · ' + ev.name : '') + ' · change details in Excel';
+  const pages = receiptPages(t);
+  $('#xlBody').innerHTML = `
+    <div class="field"><div class="field-label">Receipt photos</div>
+      <div class="ph-strip">${pages.map((n, k) => `<button class="item-thumb" data-xpg="${k}">🧾</button>`).join('')}<button class="item-thumb" data-xadd="pages">📎+</button></div></div>
+    ${(t.items || []).length ? '<div class="field"><div class="field-label">Items</div>' + t.items.map((it, i) => `
+      <div class="item-row"><div class="item-fields"><div class="gi-name">${esc(it.name || 'Item')} · ${fmt(itemTotal(it))}</div>
+        <div class="kb-sub">${esc(itemFor(it, t) || 'No one')}${it.tax === 'plus' ? ' · ' + fmt(it.price) + ' + tax' : ''}</div>
+        <div class="ph-strip">${itemPhotos(it).map((id, k) => `<button class="item-thumb" data-xph="${i}:${k}"><img data-thumb="${esc(id)}" alt=""></button>`).join('')}<button class="item-thumb" data-xadd="${i}">📷+</button></div>
+      </div><span></span></div>`).join('') + '</div>' : (forOf(t) ? `<div class="kb-sub">For ${esc(forOf(t))}</div>` : '')}`;
+  openSheet($('#xlSheet')); hydrateThumbs($('#xlBody'));
 }
-$('#attachBtn').addEventListener('click', () => $('#attachPick').click());
-$('#attachPick').addEventListener('change', e => {
-  const f = e.target.files[0]; e.target.value = '';
-  if (!f) return;
-  attachFile = f;
-  const thumb = $('#sheetThumb');
-  thumb.src = URL.createObjectURL(f); thumb.hidden = false;
-  $('#attachBtn').textContent = '📎 Receipt photo ready, tap Save changes';
-  $('#attachHint').textContent = 'It goes to OneDrive with the entry. Excel keeps the one row you already have.';
+let xlAddTarget = null;
+$('#xlBody').addEventListener('click', e => {
+  const t = excelTx().find(x => x.id === xlCur); if (!t) return;
+  const a = e.target.closest('[data-xadd]');
+  if (a) { xlAddTarget = a.dataset.xadd; (xlAddTarget === 'pages' ? $('#attachPick') : $('#itemPhotoPick')).dataset.xl = '1'; (xlAddTarget === 'pages' ? $('#attachPick') : $('#itemPhotoPick')).click(); return; }
+  const pg = e.target.closest('[data-xpg]'); if (pg) { openPhotos(receiptPages(t).map(n => ({ get: () => receiptBlob(t, n) })), entryCap(t), +pg.dataset.xpg); return; }
+  const ph = e.target.closest('[data-xph]');
+  if (ph) { const [i, k] = ph.dataset.xph.split(':').map(Number); openPhotos(itemPhotos(t.items[i]).map(id => ({ get: () => photoBlob(id) })), t.items[i].name, k); }
 });
-/* kid budget detail: tap an item to see its receipt */
-document.addEventListener('click', e => {
-  const r = e.target.closest('.gi-row[data-tx]'); if (!r) return;
-  const t = allTx().find(x => x.id === r.dataset.tx);
-  if (t) openReceipt(t);
-});
+async function xlAddFiles(files) {
+  const t = excelTx().find(x => x.id === xlCur); if (!t || !files.length) return;
+  const ov = xOver.get(), o = ov[t.id] = ov[t.id] || {};
+  if (xlAddTarget === 'pages') {
+    const names = await sendPages(t, files, true);
+    o.pages = [...(o.pages || []), ...names];
+  } else {
+    const it = t.items[+xlAddTarget]; if (!it) return;
+    const ids = await newPhotoIds(files);
+    (o.items = o.items || {})[it.id] = [...((o.items || {})[it.id] || []), ...ids];
+    queuePhotoIds(ids, false);
+  }
+  xOver.set(ov); toast('Photo added'); openExcelEntry(excelTx().find(x => x.id === xlCur));
+}
+/* the two file pickers serve both the form and the Excel sheet */
+['#attachPick', '#itemPhotoPick'].forEach(sel => $(sel).addEventListener('change', e => {
+  if (!e.target.dataset.xl) return;
+  e.stopImmediatePropagation();
+  const files = [...e.target.files]; e.target.value = ''; delete e.target.dataset.xl;
+  xlAddFiles(files);
+}, true));
 
 /* ---------------- navigation ---------------- */
-const VIEW_TITLES = { home: 'Home', receipts: 'Receipts', charts: 'Spending analysis', settings: 'Settings' };
+const VIEW_TITLES = { home: 'Home', receipts: 'Receipts', budgets: 'Budgets', charts: 'Spending analysis', settings: 'Settings' };
 let currentView = 'home';
 
 function goTo(view) {
@@ -1925,7 +2451,7 @@ function goTo(view) {
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === view));
   $('#screenTitle').textContent = VIEW_TITLES[view];
-  $('#monthNav').style.visibility = (view === 'settings') ? 'hidden' : 'visible';
+  $('#monthNav').style.visibility = (view === 'settings' || view === 'budgets') ? 'hidden' : 'visible';
   renderAll();
   window.scrollTo({ top: 0 });
 }
@@ -2080,11 +2606,11 @@ function txRowHTML(t) {
   const isRet = t.amount < 0 && !isIn;
   const nItems = (t.items || []).length;
   return `
-    <button class="tx-row" data-id="${t.id}"${t.remote ? ' data-remote="1"' : ''}>
+    <button class="tx-row" data-id="${t.id}"${t.remote || t.excel ? ' data-remote="1"' : ''}>
       <div class="cat-icon">${c.emoji}</div>
       <div class="tx-body">
         <div class="tx-vendor">${esc(t.vendor || (isCashCat(t.category) ? 'Cash' : 'Receipt'))}${t.work ? '<span class="work-badge">💼 WORK</span>' : ''}${isRet ? '<span class="ret-badge">↩ RETURN</span>' : ''}${isIn ? '<span class="in-badge">💰 IN</span>' : ''}${countsInBudget(t) || t.work ? '' : '<span class="nb-badge">not in budget</span>'}${missingReceipt(t) ? '<span class="nr-badge">📄 NO RECEIPT</span>' : ''}</div>
-        <div class="tx-meta">${t.category}<span class="alloc-tag">${t.alloc}</span>${t.kid ? `<span class="alloc-tag kid-tag">🎁 ${esc(t.kid)}</span>` : ''}${nItems ? `<span class="alloc-tag">${nItems} item${nItems === 1 ? '' : 's'}</span>` : ''}${t.remote ? `<span class="alloc-tag remote-tag">📲 ${t.by || 'Other phone'}</span>` : ''}</div>
+        <div class="tx-meta">${t.category}<span class="alloc-tag">${t.alloc}</span>${forOf(t) ? `<span class="alloc-tag kid-tag">🎁 ${esc(forOf(t))}</span>` : ''}${t.excel ? '<span class="alloc-tag xl-tag">📊 Excel</span>' : ''}${nItems ? `<span class="alloc-tag">${nItems} item${nItems === 1 ? '' : 's'}</span>` : ''}${t.remote ? `<span class="alloc-tag remote-tag">📲 ${t.by || 'Other phone'}</span>` : ''}</div>
         ${t.note ? `<div class="tx-note">${esc(t.note)}</div>` : ''}
       </div>
       <div class="tx-right">
@@ -2723,7 +3249,6 @@ function openCatSheet({ file, editId, cash } = {}) {
     setReturn(t.amount < 0 && !cashMode);
     formStart(t, cashMode);
     autoBudget();
-    showEntryReceipt(t);
     $('#saveBtn').textContent = 'Save changes';
     $('#saveAddBtn').hidden = true;
     $('#deleteBtn').hidden = false;
@@ -2750,7 +3275,6 @@ function openCatSheet({ file, editId, cash } = {}) {
     $('#autoTag').classList.remove('show');
     formStart(null, cashMode);
     autoBudget();
-    attachFile = null; $('#attachField').hidden = true;
     $('#saveBtn').textContent = cashMode === 'in' ? 'Save cash received' : cashMode ? 'Save withdrawal' : 'Save receipt';
     $('#saveAddBtn').hidden = cashMode ? true : false;
     $('#deleteBtn').hidden = true;
@@ -2778,7 +3302,7 @@ function noteToken(note) {
   return '_n-' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function buildFilename(t) {
+function buildFilename(t, page) {
   /* Established pipeline convention:
      FB_<alloc>_<cat>_<cents>_<timestamp>[_<fund>_<bucket>].jpg
      receipt_ocr.py splits on "_" — first five tokens unchanged,
@@ -2790,7 +3314,7 @@ function buildFilename(t) {
     ? 'personal-' + slug(store.settings.owner)
     : slug(t.alloc);
   const cents = Math.round((t.amount || 0) * 100);
-  return `FB_${alloc}_${slug(t.category)}_${cents}_${stamp}_${slug(t.fund || 'joint')}_${t.work ? 'work' : 'home'}${t.receiptLate ? '_late' : ''}${noteToken(t.note)}.jpg`;
+  return `FB_${alloc}_${slug(t.category)}_${cents}_${stamp}_${slug(t.fund || 'joint')}_${t.work ? 'work' : 'home'}${t.receiptLate ? '_late' : ''}${page > 1 ? '_p' + page : ''}${noteToken(t.note)}.jpg`;
 }
 
 async function exportPhoto(file, t, name) {
@@ -2855,12 +3379,8 @@ async function saveCurrentInner(addAnother) {
     fund: selectedFund(),
     work: isWork(),
     note: $('#fNote').value.trim().slice(0, 200),
-    inBudget: budgetOn(),
-    kid: formKid,
-    items: formItems.filter(it => (it.name || '').trim() || Number(it.price))
-      .map(it => ({ ...it, name: (it.name || '').trim(), price: Number(it.price) || 0, total: itemTotal(it) })),
+    ...formValues(),
   };
-  if (kbStore.get().budgets.length && !budgetAuto) t.budget = $('#fBudget').value;
   /* tells the PC which entries have a photo (the photo's OCR row covers those);
      entries without one are added to the spreadsheet from the app data */
   if (!editing) t.photo = !!currentFile;
@@ -2875,15 +3395,18 @@ async function saveCurrentInner(addAnother) {
   }
   if (editing) {
     const i = all.findIndex(x => x.id === editing);
-    if (i > -1) all[i] = { ...all[i], ...t };
+    if (i > -1) {
+      const m = { ...all[i], ...t };
+      delete m.kid; if ('event' in t) delete m.budget;            /* v20 field names */
+      all[i] = m;
+    }
   } else {
     all.push(t);
   }
-  /* new item photos go to OneDrive so the other phone can see them */
-  const toUpload = { alloc: t.alloc, items: t.items.filter(it => it.photoNew) };
-  all.forEach(x => { if (x.id === t.id && x.items) x.items = x.items.map(({ photoNew, ...rest }) => rest); });
   store.tx = all;
-  if (toUpload.items.length) queueItemPhotos(toUpload);
+  /* new item photos go to OneDrive so the other phone can see them */
+  const newIds = formNewItemPhotos();
+  if (newIds.length) queuePhotoIds(newIds, t.alloc === 'Personal');
 
   const s = store.settings; s.lastAlloc = t.alloc; store.settings = s;
 
@@ -2892,22 +3415,10 @@ async function saveCurrentInner(addAnother) {
   if (!isCashCat(t.category)) learnedVendors.learn(t.vendor, t.category);
 
   let note = editing ? 'Receipt updated' : (wasCash === 'in' ? 'Cash received saved' : wasCash ? 'Cash withdrawal saved' : (t.amount < 0 ? 'Return saved' : 'Receipt saved'));
-  if (attachFile && editing) {
-    /* receipt added later: the entry stays the record in Excel; the photo is filed with it */
-    const cur = store.tx.find(x => x.id === t.id) || t;
-    const name = buildFilename({ ...cur, receiptLate: true });
-    const how = await exportPhoto(attachFile, { ...cur, receiptLate: true }, name);
-    if (how !== 'cancelled') {
-      await keepReceiptCopy(t.id, attachFile);
-      const a = store.tx, i = a.findIndex(x => x.id === t.id);
-      if (i > -1) { a[i].receiptFile = name; a[i].receiptLate = true; store.tx = a; }
-      note = 'Receipt attached';
-    }
-  }
   if (currentFile && !editing) {
     const rcName = buildFilename(t);
     { const a = store.tx, i = a.findIndex(x => x.id === t.id); if (i > -1) { a[i].receiptFile = rcName; store.tx = a; } }
-    keepReceiptCopy(t.id, currentFile);
+    keepReceiptCopy('rc-' + t.id, currentFile);
     const how = await exportPhoto(currentFile, t, rcName);
     if (how === 'queued')     note = 'Saved — uploading photo to OneDrive';
     if (how === 'pending')    note = 'Saved — photo uploads once OneDrive is reconnected';
@@ -2919,6 +3430,21 @@ async function saveCurrentInner(addAnother) {
       if (i > -1) { a[i].photo = false; delete a[i].receiptFile; store.tx = a; }
     }
   }
+  /* more receipt pages, or a receipt attached later: filed with the entry (no second Excel row) */
+  if (newPages.length) {
+    const cur = store.tx.find(x => x.id === t.id) || t;
+    const names = await sendPages(cur, newPages, !cur.receiptFile || !!editing);
+    if (names.length) {
+      const a = store.tx, i = a.findIndex(x => x.id === t.id);
+      if (i > -1) {
+        if (!a[i].receiptFile) { a[i].receiptFile = names.shift(); a[i].receiptLate = true; }
+        if (names.length) a[i].extraReceipts = [...(a[i].extraReceipts || []), ...names];
+        store.tx = a;
+      }
+      if (editing) note = 'Receipt photo added';
+    }
+  }
+  if (formFor) rememberFor(formFor);
   toast(note);
 
   /* advance the multi-receipt queue */
@@ -2933,7 +3459,7 @@ async function saveCurrentInner(addAnother) {
     queue = []; qIndex = 0;
     closeSheets();
   }
-  editing = null; currentFile = null; cashMode = false; attachFile = null;
+  editing = null; currentFile = null; cashMode = false; newPages = [];
   renderAll();
 }
 $('#saveBtn').addEventListener('click', () => saveCurrent(false));
@@ -2956,6 +3482,7 @@ function renderAll() {
   if (currentView === 'home') renderHome();
   if (currentView === 'receipts') renderReceipts();
   if (currentView === 'charts') renderCharts();
+  if (currentView === 'budgets') renderBudgets();
   if (currentView === 'settings') renderSettings();
 }
 
@@ -3452,14 +3979,29 @@ async function odSyncTx(force) {
         await odPutJSON(base + enc('_sync/work-' + owner + '.json') + ':/content', { owner, updated: now, tx: work });
         localStorage.setItem('fb.odHashWork', hWork);
       }
-      /* kids + kid budgets: one family file, newest edit wins */
-      const kbLocal = kbStore.get();
-      const kbRemote = await odGetJSON(base + enc('_sync/kid-budgets.json') + ':/content');
-      if (kbRemote && (kbRemote.updated || '') > (kbLocal.updated || '')) {
-        kbStore.set(Object.assign({}, KB_DEFAULT, kbRemote), true);
-      } else if (kbLocal.updated && (!kbRemote || kbLocal.updated > (kbRemote.updated || ''))) {
-        await odPutJSON(base + enc('_sync/kid-budgets.json') + ':/content', kbLocal);
+      /* people, groups and events: one family file, newest edit wins */
+      const famLocal = famStore.get();
+      let famRemote = await odGetJSON(base + enc('_sync/family.json') + ':/content');
+      if (!famRemote) {                                         /* first run: carry over v20 kid budgets */
+        const kbR = await odGetJSON(base + enc('_sync/kid-budgets.json') + ':/content');
+        if (kbR && (kbR.updated || '') > (famLocal.updated || '')) famRemote = famFromKb(kbR);
       }
+      if (famRemote && (famRemote.updated || '') > (famLocal.updated || '')) {
+        famStore.set(Object.assign(famDefault(), famRemote), true);
+      } else if (!famRemote || (famLocal.updated || '') > (famRemote.updated || '')) {
+        if (!famLocal.updated) famLocal.updated = new Date().toISOString();
+        localStorage.setItem('fb.fam', JSON.stringify(famLocal));
+        await odPutJSON(base + enc('_sync/family.json') + ':/content', famLocal);
+      }
+      /* photos added in the app to Excel rows */
+      const xo = xOver.get(), hX = hashStr(JSON.stringify(xo));
+      if (localStorage.getItem('fb.odHashX') !== hX && Object.keys(xo).length) {
+        await odPutJSON(base + enc('_sync/xphotos-' + owner + '.json') + ':/content', xo);
+        localStorage.setItem('fb.odHashX', hX);
+      }
+      const xoOther = await odGetJSON(base + enc('_sync/xphotos-' + (owner === 'Voytek' ? 'Andrea' : 'Voytek') + '.json') + ':/content');
+      if (xoOther) localStorage.setItem('fb.xover.other', JSON.stringify(xoOther));
+      excelSync();
       const other = owner === 'Voytek' ? 'Andrea' : 'Voytek';
       const data = await odGetJSON(base + enc('_sync/tx-' + other + '.json') + ':/content');
       if (data && Array.isArray(data.tx))
@@ -3851,7 +4393,8 @@ const GUIDES = {
     { h: 'Add a receipt', p: 'Tap the green <b>+</b>. Take a photo, pick one from your gallery or enter it by hand. Fill in vendor, amount and category, add a note if you like, then save.' },
     { h: 'Shared, Personal, Work', p: '<b>🤝 Shared</b> receipts are visible to both of you. <b>🔒 Personal</b> stays in your own view and your own OneDrive. <b>💼 Work</b> is tracked separately and never counts against the household budget.' },
     { h: 'Cash and returns', p: 'Use <b>💵 Cash withdrawal</b> when you take out cash. It is tracked but left out of the budget, unless you switch on <b>Count toward the monthly budget</b>. <b>💰 Cash received</b> works the same way for money coming in. For a refund tap <b>Return</b> (or type a minus sign) and it is saved as a negative amount.' },
-    { h: 'Receipts', p: 'Tap any entry to see its receipt photo, also ones from the other phone. Entries saved without a photo are marked <b>📄 NO RECEIPT</b>: open one and tap <b>Attach the receipt photo</b> when you have it. The Receipts tab can show only those.' },
+    { h: 'Receipts', p: 'Tap any entry to see its receipt photos, also ones from the other phone. Entries saved without a photo are marked <b>📄 NO RECEIPT</b>: open one and tap <b>Attach the receipt photo</b> when you have it. Long receipt? Add more pages the same way.' },
+    { h: 'Gifts and events 🎁', p: 'Pick who a receipt is <b>For</b> (recent names are one tap, <b>More…</b> shows every circle and group). Add each gift as an item with its own photos. The <b>Budgets</b> tab shows every event, person by person, with last year next to it. Rows typed in Excel on the <b>Add-Receipts</b> and <b>Add-Gifts</b> sheets show up too, marked 📊.' },
     { h: 'Read your dashboard', p: 'The ring shows this month against budget. Tap any category to compare it with last month and with your typical month. Use the arrows at the top to look at other months.' },
     { h: 'Seeing each other', p: 'Once OneDrive is connected, each of you sees the other\'s <b>shared</b> spending on your own phone, marked 📲. Personal and Work receipts are never shared. The <b>OneDrive setup</b> guide in Settings walks you through it.' },
   ] },
