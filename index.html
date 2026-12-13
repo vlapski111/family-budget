@@ -3856,7 +3856,7 @@ async function g(path, opts = {}) {
   const t = await odToken();
   if (!t) throw new Error('auth');
   const r = await fetch(path.startsWith('http') ? path : GRAPH + path,
-    { ...opts, headers: { Authorization: 'Bearer ' + t, ...(opts.headers || {}) } });
+    { cache: 'no-store', ...opts, headers: { Authorization: 'Bearer ' + t, ...(opts.headers || {}) } });
   if (r.status === 401) { odSetStatus('expired'); throw new Error('auth'); }
   if (!r.ok) { const e = new Error('graph ' + r.status); e.status = r.status; throw e; }
   return r;
